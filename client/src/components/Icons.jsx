@@ -1,6 +1,22 @@
 
 import React from 'react';
 
+export function AppBrandIcon({ className = 'w-7 h-7' }) {
+  return (
+    <svg className={className} viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#F7F7F2" />
+      <path
+        d="M16 9.5C14.2 8.1 11.3 7.5 8 8.1V22.9C11.3 22.3 14.2 22.9 16 24.3M16 9.5C17.8 8.1 20.7 7.5 24 8.1V22.9C20.7 22.3 17.8 22.9 16 24.3M16 9.5V24.3"
+        stroke="#3F6253"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M19.5 8V15.5L21.25 14.2L23 15.5V8.1" fill="#C85A32" />
+    </svg>
+  );
+}
+
 export function BookOpenIcon({ className = 'w-6 h-6' }) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" aria-hidden="true">

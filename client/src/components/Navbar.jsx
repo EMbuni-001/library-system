@@ -20,6 +20,10 @@ export default function Navbar() {
   const { darkMode, toggleDarkMode } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const normalizedRole = String(user?.role || '').toUpperCase();
+  const isLibrarian = normalizedRole === 'LIBRARIAN';
+  const showUserMenu = Boolean(isAuthenticated || user);
+
   const navLinkClass = ({ isActive }) =>
     `px-3 py-2 rounded-lg text-sm font-medium transition ${
       isActive
@@ -40,7 +44,15 @@ export default function Navbar() {
             onClick={() => setMobileOpen(false)}
             className="flex items-center gap-2.5 font-bold text-lg tracking-tight text-white focus:outline-none focus:ring-2 focus:ring-white/60 rounded-lg"
           >
-            <BookOpenIcon className="w-7 h-7 text-linen" />
+            <img
+              src="/favicon.png"
+              alt="Library Management logo"
+              className="w-7 h-7 rounded-full object-cover bg-linen"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+            />
+            <BookOpenIcon className="w-6 h-6 text-linen" />
             <span>Library Management</span>
           </Link>
 
@@ -62,7 +74,7 @@ export default function Navbar() {
               </span>
             </NavLink>
 
-            {isAuthenticated && user?.role === 'LIBRARIAN' && (
+            {showUserMenu && isLibrarian && (
               <NavLink to="/admin/books" className={navLinkClass}>
                 Admin Dashboard
               </NavLink>
@@ -71,16 +83,17 @@ export default function Navbar() {
 
           {/* Right Side: Role Badge + User Dropdown or Auth Buttons */}
           <div className="hidden md:flex items-center gap-3">
-            {isAuthenticated ? (
+            {showUserMenu ? (
               <>
                 <span
+                  data-testid="role-badge"
                   className={`px-2.5 py-1 rounded-full text-xs font-semibold tracking-wide uppercase ${
-                    user?.role === 'LIBRARIAN'
+                    isLibrarian
                       ? 'bg-terracotta text-white'
                       : 'bg-white/20 text-linen'
                   }`}
                 >
-                  {user?.role === 'LIBRARIAN' ? 'Librarian' : 'Patron'}
+                  {isLibrarian ? 'Librarian' : 'Patron'}
                 </span>
                 <UserDropdown />
               </>
@@ -110,9 +123,9 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* Mobile Hamburger Button */}
+          {/* Mobile Hamburger & User Dropdown */}
           <div className="flex items-center gap-2 md:hidden">
-            {isAuthenticated && <UserDropdown />}
+            {showUserMenu && <UserDropdown />}
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
@@ -129,36 +142,54 @@ export default function Navbar() {
       {/* Collapsible Mobile Drawer */}
       {mobileOpen && (
         <div className="md:hidden px-4 pt-2 pb-4 space-y-1.5 bg-sage-hover border-t border-white/15">
-          {isAuthenticated && (
+          {showUserMenu && (
             <div className="px-3 py-2 flex items-center justify-between">
-              <span className="text-xs text-linen/80">Signed in as {user?.name}</span>
+              <span className="text-xs text-linen/80">
+                Signed in as {user?.name || user?.email || 'Account'}
+              </span>
               <span
                 className={`px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase ${
-                  user?.role === 'LIBRARIAN' ? 'bg-terracotta text-white' : 'bg-white/20 text-linen'
+                  isLibrarian ? 'bg-terracotta text-white' : 'bg-white/20 text-linen'
                 }`}
               >
-                {user?.role === 'LIBRARIAN' ? 'Librarian' : 'Patron'}
+                {isLibrarian ? 'Librarian' : 'Patron'}
               </span>
             </div>
           )}
 
-          <NavLink to="/catalog" onClick={() => setMobileOpen(false)} className={`block ${navLinkClass({ isActive: false })}`}>
+          <NavLink
+            to="/catalog"
+            onClick={() => setMobileOpen(false)}
+            className={`block ${navLinkClass({ isActive: false })}`}
+          >
             Catalog
           </NavLink>
-          <NavLink to="/spaces" onClick={() => setMobileOpen(false)} className={`block ${navLinkClass({ isActive: false })}`}>
+          <NavLink
+            to="/spaces"
+            onClick={() => setMobileOpen(false)}
+            className={`block ${navLinkClass({ isActive: false })}`}
+          >
             Study Spaces
           </NavLink>
-          <NavLink to="/reading-list" onClick={() => setMobileOpen(false)} className={`block ${navLinkClass({ isActive: false })}`}>
+          <NavLink
+            to="/reading-list"
+            onClick={() => setMobileOpen(false)}
+            className={`block ${navLinkClass({ isActive: false })}`}
+          >
             Reading List ({readingList.length})
           </NavLink>
 
-          {isAuthenticated && user?.role === 'LIBRARIAN' && (
-            <NavLink to="/admin/books" onClick={() => setMobileOpen(false)} className={`block ${navLinkClass({ isActive: false })}`}>
+          {showUserMenu && isLibrarian && (
+            <NavLink
+              to="/admin/books"
+              onClick={() => setMobileOpen(false)}
+              className={`block ${navLinkClass({ isActive: false })}`}
+            >
               Admin Dashboard
             </NavLink>
           )}
 
-          {!isAuthenticated && (
+          {!showUserMenu && (
             <div className="pt-2 flex items-center gap-2 border-t border-white/15">
               <Link
                 to="/login"

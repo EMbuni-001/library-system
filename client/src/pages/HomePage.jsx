@@ -5,7 +5,7 @@ import SearchBar from '../components/SearchBar';
 import BookGrid from '../components/BookGrid';
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons';
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 30;
 
 export default function HomePage() {
   const [books, setBooks] = useState([]);
@@ -23,12 +23,14 @@ export default function HomePage() {
     api
       .get('/genres')
       .then((res) => {
-        if (mounted && Array.isArray(res.data)) {
-          setGenres(res.data);
-        }
+        if (!mounted) return;
+        const list = Array.isArray(res.data)
+          ? res.data
+          : res.data?.items || res.data?.genres || [];
+        setGenres(list);
       })
       .catch(() => {
-        // Genre filter still renders default option
+        // Keep All Genres option available even if /genres fails
       });
     return () => {
       mounted = false;
@@ -50,16 +52,28 @@ export default function HomePage() {
       const res = await api.get('/books', { params });
       const data = res.data;
 
-      // Supports either { items, total } or direct array fallback
       if (Array.isArray(data)) {
         setBooks(data);
         setTotalCount(data.length);
       } else {
-        setBooks(Array.isArray(data.items) ? data.items : []);
-        setTotalCount(typeof data.total === 'number' ? data.total : (data.items?.length || 0));
+        const items = Array.isArray(data?.items)
+          ? data.items
+          : Array.isArray(data?.books)
+          ? data.books
+          : Array.isArray(data?.data)
+          ? data.data
+          : [];
+        setBooks(items);
+        setTotalCount(
+          typeof data?.total === 'number'
+            ? data.total
+            : typeof data?.count === 'number'
+            ? data.count
+            : items.length
+        );
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not connect to the catalog service.');
+      setError(err.response?.data?.message || 'Could not load catalog books from the server.');
       setBooks([]);
     } finally {
       setLoading(false);
@@ -98,7 +112,6 @@ export default function HomePage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Header & Count Summary */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h1 className="text-3xl font-bold text-charcoal dark:text-linen">Library Catalog</h1>
@@ -111,7 +124,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Filter, Search & Sort Controls */}
       <div className="rounded-2xl bg-linen dark:bg-charcoal p-4 sm:p-5 border border-gray-200 dark:border-gray-700 flex flex-col md:flex-row gap-3">
         <SearchBar initialValue={searchQuery} onSearch={handleSearch} />
 
@@ -142,7 +154,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Book Grid */}
       <BookGrid
         books={books}
         loading={loading}
@@ -150,7 +161,6 @@ export default function HomePage() {
         onResetFilters={handleResetFilters}
       />
 
-      {/* Bottom Pagination Bar ("1-50 of 100" + Next/Prev Arrows) */}
       {!loading && !error && totalCount > 0 && (
         <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-gray-200 dark:border-gray-800">
           <p className="text-sm font-medium text-charcoal-muted dark:text-gray-300">

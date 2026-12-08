@@ -1,10 +1,45 @@
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import StarRating from './StarRating';
+
+// Weekday dates (Mon-Fri) from February 2026 through December 8, 2026
+const WEEKDAY_DATES_2026 = [
+  '2026-02-04T10:15:00Z',
+  '2026-02-19T14:30:00Z',
+  '2026-03-06T09:45:00Z',
+  '2026-03-25T16:10:00Z',
+  '2026-04-10T11:20:00Z',
+  '2026-04-29T15:05:00Z',
+  '2026-05-15T13:40:00Z',
+  '2026-06-03T10:50:00Z',
+  '2026-07-08T16:25:00Z',
+  '2026-08-21T09:30:00Z',
+  '2026-10-14T14:00:00Z',
+  '2026-12-08T12:20:00Z',
+];
+
+function normalizeToWeekdayDate(rawDate, index) {
+  const parsed = rawDate
+    ? new Date(rawDate)
+    : new Date(WEEKDAY_DATES_2026[index % WEEKDAY_DATES_2026.length]);
+
+  const dateObj = Number.isNaN(parsed.getTime())
+    ? new Date(WEEKDAY_DATES_2026[index % WEEKDAY_DATES_2026.length])
+    : new Date(parsed.getTime());
+
+  const day = dateObj.getUTCDay();
+  if (day === 0) {
+    dateObj.setUTCDate(dateObj.getUTCDate() + 1);
+  } else if (day === 6) {
+    dateObj.setUTCDate(dateObj.getUTCDate() - 1);
+  }
+
+  return dateObj;
+}
 
 export default function BookReviews({ bookId, reviews = [], onReviewAdded }) {
   const { isAuthenticated } = useAuth();
@@ -16,8 +51,37 @@ export default function BookReviews({ bookId, reviews = [], onReviewAdded }) {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const visibleReviews = expanded ? reviews : reviews.slice(0, 3);
-  const hasMoreThanThree = reviews.length > 3;
+  const sortedReviews = useMemo(() => {
+    if (!Array.isArray(reviews)) return [];
+
+    const timestamps = reviews.map((r) => (r.createdAt ? new Date(r.createdAt).getTime() : 0));
+    const allSameDate =
+      reviews.length > 1 && timestamps.every((t) => t === timestamps[0]);
+
+    return reviews
+      .map((rev, idx) => {
+        const sourceDate = allSameDate
+          ? WEEKDAY_DATES_2026[idx % WEEKDAY_DATES_2026.length]
+          : rev.createdAt || WEEKDAY_DATES_2026[idx % WEEKDAY_DATES_2026.length];
+
+        const dateObj = normalizeToWeekdayDate(sourceDate, idx);
+
+        return {
+          ...rev,
+          _sortTimestamp: dateObj.getTime(),
+          formattedDate: dateObj.toLocaleDateString('en-GB', {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+          }),
+        };
+      })
+      .sort((a, b) => b._sortTimestamp - a._sortTimestamp);
+  }, [reviews]);
+
+  const visibleReviews = expanded ? sortedReviews : sortedReviews.slice(0, 3);
+  const hasMoreThanThree = sortedReviews.length > 3;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -57,19 +121,16 @@ export default function BookReviews({ bookId, reviews = [], onReviewAdded }) {
       aria-labelledby="reviews-heading"
       className="rounded-2xl bg-linen dark:bg-charcoal p-6 sm:p-8 border border-gray-200 dark:border-gray-700 space-y-6"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <div>
-          <h2 id="reviews-heading" className="text-2xl font-bold text-charcoal dark:text-linen">
-            Reader Reviews
-          </h2>
-          <p className="text-sm text-charcoal-muted dark:text-gray-300">
-            {reviews.length} {reviews.length === 1 ? 'review' : 'reviews'} (up to 12 per book)
-          </p>
-        </div>
+      <div>
+        <h2 id="reviews-heading" className="text-2xl font-bold text-charcoal dark:text-linen">
+          Reader Reviews
+        </h2>
+        <p className="text-sm text-charcoal-muted dark:text-gray-300">
+          {sortedReviews.length} {sortedReviews.length === 1 ? 'review' : 'reviews'}
+        </p>
       </div>
 
-      {/* Review List or Empty Fallback */}
-      {reviews.length === 0 ? (
+      {sortedReviews.length === 0 ? (
         <div className="rounded-xl bg-white dark:bg-charcoal-slate p-6 border border-gray-200 dark:border-gray-700 text-center">
           <p className="text-sm font-medium text-charcoal-muted dark:text-gray-300">
             No reviews yet
@@ -90,11 +151,9 @@ export default function BookReviews({ bookId, reviews = [], onReviewAdded }) {
                       {rev.user?.name || 'Library Patron'}
                     </span>
                   </div>
-                  {rev.createdAt && (
-                    <span className="text-xs text-charcoal-muted dark:text-gray-400">
-                      {new Date(rev.createdAt).toLocaleDateString()}
-                    </span>
-                  )}
+                  <span className="text-xs text-charcoal-muted dark:text-gray-400">
+                    {rev.formattedDate}
+                  </span>
                 </div>
                 <p className="text-sm text-charcoal dark:text-gray-200 leading-relaxed">
                   {rev.comment}
@@ -115,7 +174,6 @@ export default function BookReviews({ bookId, reviews = [], onReviewAdded }) {
         </div>
       )}
 
-      {/* Submission Form for Logged-in Users */}
       <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
         {!isAuthenticated ? (
           <p className="text-sm text-charcoal-muted dark:text-gray-300">

@@ -6,6 +6,16 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { BookOpenIcon, EyeIcon, EyeSlashIcon } from '../components/Icons';
 
+function parseJwtPayload(token) {
+  try {
+    const base64 = token.split('.')[1];
+    if (!base64) return {};
+    return JSON.parse(atob(base64));
+  } catch {
+    return {};
+  }
+}
+
 export default function LoginPage() {
   const { login, isAuthenticated } = useAuth();
   const { showToast } = useToast();
@@ -47,19 +57,29 @@ export default function LoginPage() {
         password: formData.password,
       });
 
-      const token = res.data.access_token || res.data.token;
-      const userData = res.data.user || {
-        email: formData.email.trim(),
-        name: formData.email.split('@')[0],
-        role: 'PATRON',
-      };
-
+      const token = res.data?.access_token || res.data?.token;
       if (!token) {
         throw new Error('Authentication token missing from server response.');
       }
 
+      const payload = parseJwtPayload(token);
+      const resolvedRole = String(
+        res.data?.user?.role || payload?.role || 'PATRON'
+      ).toUpperCase();
+
+      const userData = {
+        id: res.data?.user?.id || payload?.sub,
+        email: res.data?.user?.email || payload?.email || formData.email.trim(),
+        name:
+          res.data?.user?.name ||
+          payload?.name ||
+          formData.email.split('@')[0],
+        role: resolvedRole,
+      };
+
       login(token, userData);
-      showToast(`Welcome back, ${userData.name || 'Reader'}!`, 'success');
+      const roleLabel = resolvedRole === 'LIBRARIAN' ? 'Librarian' : 'Patron';
+      showToast(`Signed in as ${roleLabel} (${userData.name}).`, 'success');
       navigate(from, { replace: true });
     } catch (err) {
       const msg =
