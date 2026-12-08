@@ -1,9 +1,14 @@
+
 {
+  "name": "library-management-system-api",
+  "version": "1.0.0",
+  "type": "module",
   "dependencies": {
     "@nestjs/config": "^12.1.1",
     "@nestjs/jwt": "^12.0.5",
     "@nestjs/passport": "^12.0.2",
     "@nestjs/throttler": "^6.8.0",
+    "@prisma/client": "^6.0.0",
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
@@ -12,10 +17,14 @@
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
+    "@types/node": "^22.0.0",
     "@types/passport-jwt": "^4.0.2",
-    "prisma": "8.0.0-rc.40"
+    "prisma": "^6.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.2"
   },
   "scripts": {
-    "postinstall": "prisma skills sync || exit 0"
+    "postinstall": "prisma generate",
+    "seed": "ts-node prisma/seed.ts"
   }
 }
