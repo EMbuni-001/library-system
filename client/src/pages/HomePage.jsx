@@ -1,0 +1,198 @@
+
+import React, { useCallback, useEffect, useState } from 'react';
+import api from '../api/axios';
+import SearchBar from '../components/SearchBar';
+import BookGrid from '../components/BookGrid';
+import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons';
+
+const PAGE_SIZE = 50;
+
+export default function HomePage() {
+  const [books, setBooks] = useState([]);
+  const [genres, setGenres] = useState([]);
+  const [selectedGenre, setSelectedGenre] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState('title');
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+    api
+      .get('/genres')
+      .then((res) => {
+        if (mounted && Array.isArray(res.data)) {
+          setGenres(res.data);
+        }
+      })
+      .catch(() => {
+        // Genre filter still renders default option
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const fetchBooks = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const params = {
+        page,
+        limit: PAGE_SIZE,
+        sortBy,
+      };
+      if (selectedGenre) params.genreId = selectedGenre;
+      if (searchQuery) params.search = searchQuery;
+
+      const res = await api.get('/books', { params });
+      const data = res.data;
+
+      // Supports either { items, total } or direct array fallback
+      if (Array.isArray(data)) {
+        setBooks(data);
+        setTotalCount(data.length);
+      } else {
+        setBooks(Array.isArray(data.items) ? data.items : []);
+        setTotalCount(typeof data.total === 'number' ? data.total : (data.items?.length || 0));
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not connect to the catalog service.');
+      setBooks([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [page, selectedGenre, searchQuery, sortBy]);
+
+  useEffect(() => {
+    fetchBooks();
+  }, [fetchBooks]);
+
+  const handleSearch = useCallback((term) => {
+    setSearchQuery(term);
+    setPage(1);
+  }, []);
+
+  const handleGenreChange = (e) => {
+    setSelectedGenre(e.target.value);
+    setPage(1);
+  };
+
+  const handleSortChange = (e) => {
+    setSortBy(e.target.value);
+    setPage(1);
+  };
+
+  const handleResetFilters = () => {
+    setSelectedGenre('');
+    setSearchQuery('');
+    setSortBy('title');
+    setPage(1);
+  };
+
+  const startItem = totalCount === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const endItem = Math.min(page * PAGE_SIZE, totalCount);
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Header & Count Summary */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h1 className="text-3xl font-bold text-charcoal dark:text-linen">Library Catalog</h1>
+          <p className="text-sm text-charcoal-muted dark:text-gray-300">
+            Search, filter by genre, and save titles to your reading list
+          </p>
+        </div>
+        <div className="px-3.5 py-1.5 rounded-xl bg-linen dark:bg-charcoal border border-gray-200 dark:border-gray-700 text-sm font-semibold text-sage dark:text-sage-light self-start sm:self-auto">
+          {totalCount} {totalCount === 1 ? 'Book' : 'Books'} Found
+        </div>
+      </div>
+
+      {/* Filter, Search & Sort Controls */}
+      <div className="rounded-2xl bg-linen dark:bg-charcoal p-4 sm:p-5 border border-gray-200 dark:border-gray-700 flex flex-col md:flex-row gap-3">
+        <SearchBar initialValue={searchQuery} onSearch={handleSearch} />
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <select
+            value={selectedGenre}
+            onChange={handleGenreChange}
+            aria-label="Filter by genre"
+            className="px-3.5 py-2.5 text-sm font-medium min-w-[160px]"
+          >
+            <option value="">All Genres</option>
+            {genres.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={sortBy}
+            onChange={handleSortChange}
+            aria-label="Sort books"
+            className="px-3.5 py-2.5 text-sm font-medium min-w-[150px]"
+          >
+            <option value="title">Sort: Title (A-Z)</option>
+            <option value="author">Sort: Author (A-Z)</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Book Grid */}
+      <BookGrid
+        books={books}
+        loading={loading}
+        error={error}
+        onResetFilters={handleResetFilters}
+      />
+
+      {/* Bottom Pagination Bar ("1-50 of 100" + Next/Prev Arrows) */}
+      {!loading && !error && totalCount > 0 && (
+        <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-gray-200 dark:border-gray-800">
+          <p className="text-sm font-medium text-charcoal-muted dark:text-gray-300">
+            Showing <span className="font-bold text-charcoal dark:text-linen">{startItem}-{endItem}</span> of{' '}
+            <span className="font-bold text-charcoal dark:text-linen">{totalCount}</span>
+          </p>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setPage((p) => Math.max(1, p - 1));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              disabled={page <= 1}
+              aria-label="Previous page"
+              className="inline-flex items-center gap-1 px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-charcoal text-sm font-semibold text-charcoal dark:text-linen disabled:opacity-40 disabled:cursor-not-allowed hover:bg-linen dark:hover:bg-gray-800 transition"
+            >
+              <ChevronLeftIcon className="w-4 h-4" />
+              <span>Previous</span>
+            </button>
+
+            <span className="px-3 py-2 text-xs font-semibold text-charcoal-muted dark:text-gray-400">
+              Page {page} of {totalPages}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => {
+                setPage((p) => Math.min(totalPages, p + 1));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              disabled={page >= totalPages}
+              aria-label="Next page"
+              className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-sage text-white text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-sage-hover transition"
+            >
+              <span>Next</span>
+              <ChevronRightIcon className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
