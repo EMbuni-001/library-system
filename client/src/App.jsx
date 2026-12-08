@@ -1,12 +1,101 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
-import BackToTop from './components/BackToTop';
-import ErrorBoundary from './components/ErrorBoundary';
-import Footer from './components/Footer';
-import Navbar from './components/Navbar';
 
-function PlaceholderPage({ title }) {
-  return <main className="mx-auto min-h-[60vh] w-full max-w-7xl px-4 py-10 sm:px-6"><h1 className="text-3xl font-semibold text-charcoal">{title}</h1><p className="mt-3 text-charcoal/70">This section is ready for its library features.</p></main>;
-}
+import React from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { ThemeProvider } from './context/ThemeContext';
+import { ToastProvider } from './context/ToastContext';
+import { AuthProvider } from './context/AuthContext';
+import { ReadingListProvider } from './context/ReadingListContext';
+
+import Navbar from './components/Navbar';
+import Footer from './components/Footer';
+import BackToTop from './components/BackToTop';
+import ProtectedRoute from './components/ProtectedRoute';
+
+import LandingPage from './pages/LandingPage';
+import HomePage from './pages/HomePage';
+import BookDetail from './pages/BookDetail';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import ReadingListPage from './pages/ReadingListPage';
+import SpaceBookingPage from './pages/SpaceBookingPage';
+import MyActivityPage from './pages/MyActivityPage';
+import SettingsPage from './pages/SettingsPage';
+
+import AdminBooks from './pages/admin/AdminBooks';
+import AdminBorrowRequests from './pages/admin/AdminBorrowRequests';
+import AdminBookings from './pages/admin/AdminBookings';
+
 export default function App() {
-  return <ErrorBoundary><div className="flex min-h-screen flex-col"><Navbar/><Routes><Route path="/" element={<Navigate to="/catalog" replace/>}/><Route path="/catalog" element={<PlaceholderPage title="Catalog"/>}/><Route path="/spaces" element={<PlaceholderPage title="Study Spaces"/>}/><Route path="/reading-list" element={<PlaceholderPage title="Reading List"/>}/><Route path="/my-activity" element={<PlaceholderPage title="Borrowed Books & Booked Spaces"/>}/><Route path="/settings" element={<PlaceholderPage title="Settings"/>}/><Route path="/login" element={<PlaceholderPage title="Sign in"/>}/><Route path="*" element={<PlaceholderPage title="Page not found"/>}/></Routes><Footer/><BackToTop/></div></ErrorBoundary>;
+  return (
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <ReadingListProvider>
+            <div className="min-h-screen flex flex-col">
+              <Navbar />
+
+              <main className="flex-1">
+                <Routes>
+                  <Route path="/" element={<LandingPage />} />
+                  <Route path="/catalog" element={<HomePage />} />
+                  <Route path="/books/:id" element={<BookDetail />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/reading-list" element={<ReadingListPage />} />
+                  <Route path="/spaces" element={<SpaceBookingPage />} />
+
+                  <Route
+                    path="/my-activity"
+                    element={
+                      <ProtectedRoute>
+                        <MyActivityPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/settings"
+                    element={
+                      <ProtectedRoute>
+                        <SettingsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  <Route
+                    path="/admin/books"
+                    element={
+                      <ProtectedRoute requiredRole="LIBRARIAN">
+                        <AdminBooks />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/borrow-requests"
+                    element={
+                      <ProtectedRoute requiredRole="LIBRARIAN">
+                        <AdminBorrowRequests />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin/bookings"
+                    element={
+                      <ProtectedRoute requiredRole="LIBRARIAN">
+                        <AdminBookings />
+                      </ProtectedRoute>
+                    }
+                  />
+
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </main>
+
+              <BackToTop />
+              <Footer />
+            </div>
+          </ReadingListProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
+  );
 }
