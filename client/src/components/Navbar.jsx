@@ -1,0 +1,183 @@
+
+import React, { useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useReadingList } from '../context/ReadingListContext';
+import { useTheme } from '../context/ThemeContext';
+import UserDropdown from './UserDropdown';
+import {
+  BookOpenIcon,
+  BookmarkIcon,
+  Bars3Icon,
+  XMarkIcon,
+  SunIcon,
+  MoonIcon,
+} from './Icons';
+
+export default function Navbar() {
+  const { isAuthenticated, user } = useAuth();
+  const { readingList } = useReadingList();
+  const { darkMode, toggleDarkMode } = useTheme();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const navLinkClass = ({ isActive }) =>
+    `px-3 py-2 rounded-lg text-sm font-medium transition ${
+      isActive
+        ? 'bg-white/20 text-white'
+        : 'text-linen/90 hover:bg-white/10 hover:text-white'
+    }`;
+
+  return (
+    <nav
+      aria-label="Main navigation"
+      className="sticky top-0 z-40 bg-sage text-white shadow-md"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          {/* Brand Logo -> Landing Page */}
+          <Link
+            to="/"
+            onClick={() => setMobileOpen(false)}
+            className="flex items-center gap-2.5 font-bold text-lg tracking-tight text-white focus:outline-none focus:ring-2 focus:ring-white/60 rounded-lg"
+          >
+            <BookOpenIcon className="w-7 h-7 text-linen" />
+            <span>Library Management</span>
+          </Link>
+
+          {/* Desktop Navigation Links */}
+          <div className="hidden md:flex items-center gap-2">
+            <NavLink to="/catalog" className={navLinkClass}>
+              Catalog
+            </NavLink>
+            <NavLink to="/spaces" className={navLinkClass}>
+              Study Spaces
+            </NavLink>
+            <NavLink to="/reading-list" className={navLinkClass}>
+              <span className="inline-flex items-center gap-1.5">
+                <BookmarkIcon className="w-4 h-4" />
+                <span>Reading List</span>
+                <span className="px-2 py-0.5 text-xs font-bold rounded-full bg-linen text-sage">
+                  {readingList.length}
+                </span>
+              </span>
+            </NavLink>
+
+            {isAuthenticated && user?.role === 'LIBRARIAN' && (
+              <NavLink to="/admin/books" className={navLinkClass}>
+                Admin Dashboard
+              </NavLink>
+            )}
+          </div>
+
+          {/* Right Side: Role Badge + User Dropdown or Auth Buttons */}
+          <div className="hidden md:flex items-center gap-3">
+            {isAuthenticated ? (
+              <>
+                <span
+                  className={`px-2.5 py-1 rounded-full text-xs font-semibold tracking-wide uppercase ${
+                    user?.role === 'LIBRARIAN'
+                      ? 'bg-terracotta text-white'
+                      : 'bg-white/20 text-linen'
+                  }`}
+                >
+                  {user?.role === 'LIBRARIAN' ? 'Librarian' : 'Patron'}
+                </span>
+                <UserDropdown />
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={toggleDarkMode}
+                  aria-label="Toggle color theme"
+                  className="p-2 rounded-lg text-linen hover:bg-white/10 transition"
+                >
+                  {darkMode ? <SunIcon className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
+                </button>
+                <Link
+                  to="/login"
+                  className="px-3.5 py-2 rounded-xl text-sm font-medium text-white hover:bg-white/10 transition"
+                >
+                  Log In
+                </Link>
+                <Link
+                  to="/register"
+                  className="px-4 py-2 rounded-xl text-sm font-semibold bg-linen text-sage hover:bg-white transition shadow-sm"
+                >
+                  Register
+                </Link>
+              </>
+            )}
+          </div>
+
+          {/* Mobile Hamburger Button */}
+          <div className="flex items-center gap-2 md:hidden">
+            {isAuthenticated && <UserDropdown />}
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-expanded={mobileOpen}
+              aria-label="Toggle navigation menu"
+              className="p-2 rounded-lg text-white hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
+            >
+              {mobileOpen ? <XMarkIcon className="w-6 h-6" /> : <Bars3Icon className="w-6 h-6" />}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Collapsible Mobile Drawer */}
+      {mobileOpen && (
+        <div className="md:hidden px-4 pt-2 pb-4 space-y-1.5 bg-sage-hover border-t border-white/15">
+          {isAuthenticated && (
+            <div className="px-3 py-2 flex items-center justify-between">
+              <span className="text-xs text-linen/80">Signed in as {user?.name}</span>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase ${
+                  user?.role === 'LIBRARIAN' ? 'bg-terracotta text-white' : 'bg-white/20 text-linen'
+                }`}
+              >
+                {user?.role === 'LIBRARIAN' ? 'Librarian' : 'Patron'}
+              </span>
+            </div>
+          )}
+
+          <NavLink to="/catalog" onClick={() => setMobileOpen(false)} className={`block ${navLinkClass({ isActive: false })}`}>
+            Catalog
+          </NavLink>
+          <NavLink to="/spaces" onClick={() => setMobileOpen(false)} className={`block ${navLinkClass({ isActive: false })}`}>
+            Study Spaces
+          </NavLink>
+          <NavLink to="/reading-list" onClick={() => setMobileOpen(false)} className={`block ${navLinkClass({ isActive: false })}`}>
+            Reading List ({readingList.length})
+          </NavLink>
+
+          {isAuthenticated && user?.role === 'LIBRARIAN' && (
+            <NavLink to="/admin/books" onClick={() => setMobileOpen(false)} className={`block ${navLinkClass({ isActive: false })}`}>
+              Admin Dashboard
+            </NavLink>
+          )}
+
+          {!isAuthenticated && (
+            <div className="pt-2 flex items-center gap-2 border-t border-white/15">
+              <Link
+                to="/login"
+                onClick={() => setMobileOpen(false)}
+                className="flex-1 text-center py-2 rounded-xl border border-white/30 text-sm font-medium"
+              >
+                Log In
+              </Link>
+              <Link
+                to="/register"
+                onClick={() => setMobileOpen(false)}
+                className="flex-1 text-center py-2 rounded-xl bg-linen text-sage text-sm font-semibold"
+              >
+                Register
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
+    </nav>
+  );
+}

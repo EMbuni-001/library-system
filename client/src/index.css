@@ -1,0 +1,84 @@
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-page: #F7F7F2;
+  --bg-card: #FFFFFF;
+  --text-main: #222629;
+}
+
+:root[data-bg-preset='mist'] {
+  --bg-page: #EEF2F0;
+}
+
+:root[data-bg-preset='sand'] {
+  --bg-page: #F3EFE6;
+}
+
+.dark {
+  --bg-page: #16191B;
+  --bg-card: #222629;
+  --text-main: #F7F7F2;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-main);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* CSS-only entrance animation for landing sections */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.55s ease-out forwards;
+}
+
+/* Micro-interaction focus transitions on form inputs */
+@layer base {
+  input,
+  select,
+  textarea {
+    @apply transition-all duration-200 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-charcoal text-charcoal dark:text-linen;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    @apply outline-none border-sage dark:border-sage-light ring-2 ring-sage/25 shadow-sm;
+  }
+}
+
+/* Print-friendly Reading List rules */
+@media print {
+  nav,
+  footer,
+  .no-print,
+  button {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .print-only-header {
+    display: block !important;
+  }
+}
