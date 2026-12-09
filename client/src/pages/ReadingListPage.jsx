@@ -1,56 +1,151 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useReadingList } from '../context/ReadingListContext';
 import { useToast } from '../context/ToastContext';
-import { BookmarkIcon, BookOpenIcon, PrinterIcon } from '../components/Icons';
+import { BookOpenIcon, BookmarkIcon, PrinterIcon, TrashIcon } from '../components/Icons';
 
 export default function ReadingListPage() {
-  const { readingList, dispatch } = useReadingList();
+  const { readingList, removeFromReadingList, clearReadingList } = useReadingList();
   const { isAuthenticated } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [submitting, setSubmitting] = useState(false);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [availabilityMap, setAvailabilityMap] = useState({});
+  const [loadingAvailability, setLoadingAvailability] = useState(false);
 
-  const handleRemove = (book) => {
-    dispatch({ type: 'REMOVE_BOOK', payload: book.id });
-    showToast(`Removed "${book.title}" from your reading list.`, 'info');
+  // Fetch live availability for saved books so unavailable titles are clearly flagged
+  useEffect(() => {
+    let mounted = true;
+    if (readingList.length === 0) {
+      setAvailabilityMap({});
+      setSelectionMode(false);
+      setSelectedIds([]);
+      return;
+    }
+
+    async function checkAvailability() {
+      setLoadingAvailability(true);
+      try {
+        const results = await Promise.all(
+          readingList.map((book) =>
+            api
+              .get(`/books/${book.id}`)
+              .then((res) => ({
+                id: book.id,
+                availableCopies:
+                  typeof res.data?.availableCopies === 'number'
+                    ? res.data.availableCopies
+                    : typeof book.availableCopies === 'number'
+                    ? book.availableCopies
+                    : 1,
+                totalCopies: res.data?.totalCopies ?? book.totalCopies ?? 1,
+              }))
+              .catch(() => ({
+                id: book.id,
+                availableCopies:
+                  typeof book.availableCopies === 'number' ? book.availableCopies : 1,
+                totalCopies: book.totalCopies ?? 1,
+              }))
+          )
+        );
+
+        if (!mounted) return;
+        const map = {};
+        results.forEach((item) => {
+          map[item.id] = item;
+        });
+        setAvailabilityMap(map);
+      } finally {
+        if (mounted) setLoadingAvailability(false);
+      }
+    }
+
+    checkAvailability();
+    return () => {
+      mounted = false;
+    };
+  }, [readingList]);
+
+  const isBookAvailable = (book) => {
+    const live = availabilityMap[book.id];
+    const copies =
+      typeof live?.availableCopies === 'number'
+        ? live.availableCopies
+        : typeof book.availableCopies === 'number'
+        ? book.availableCopies
+        : 1;
+    return copies > 0;
   };
 
-  const handleClearList = () => {
-    dispatch({ type: 'CLEAR_LIST' });
-    showToast('Reading list cleared.', 'info');
-  };
+  const handleActivateSelection = () => {
+    if (readingList.length === 0) return;
 
-  const handleSubmitBorrowRequests = async () => {
     if (!isAuthenticated) {
-      showToast('Please log in to submit borrow requests.', 'info');
+      showToast('Please log in to submit a borrow request.', 'info');
       navigate('/login', { state: { from: { pathname: '/reading-list' } } });
       return;
     }
 
-    if (readingList.length === 0) return;
+    const availableIds = readingList
+      .filter((book) => isBookAvailable(book))
+      .map((book) => Number(book.id));
+
+    if (availableIds.length === 0) {
+      showToast('None of the saved books currently have available copies to borrow.', 'error');
+      return;
+    }
+
+    setSelectionMode(true);
+    setSelectedIds(availableIds);
+  };
+
+  const toggleBookSelection = (book) => {
+    if (!isBookAvailable(book)) return;
+    const numericId = Number(book.id);
+    setSelectedIds((prev) =>
+      prev.includes(numericId)
+        ? prev.filter((id) => id !== numericId)
+        : [...prev, numericId]
+    );
+  };
+
+  const handleConfirmBorrowRequest = async () => {
+    if (!isAuthenticated) {
+      showToast('Please log in to submit a borrow request.', 'info');
+      navigate('/login', { state: { from: { pathname: '/reading-list' } } });
+      return;
+    }
+
+    if (selectedIds.length === 0) {
+      showToast('Select at least one available book to borrow.', 'error');
+      return;
+    }
 
     setSubmitting(true);
     try {
-      await Promise.all(
-        readingList.map((book) =>
-          api.post('/borrow-requests', {
-            bookId: book.id,
-          })
-        )
-      );
+      await api.post('/borrow-requests', {
+        bookIds: selectedIds,
+      });
 
-      dispatch({ type: 'CLEAR_LIST' });
-      showToast('Borrow requests submitted! Track approval in My Activity.', 'success');
+      showToast(
+        `Borrow request submitted for ${selectedIds.length} ${
+          selectedIds.length === 1 ? 'book' : 'books'
+        }.`,
+        'success'
+      );
+      setSelectionMode(false);
+      setSelectedIds([]);
       navigate('/my-activity');
     } catch (err) {
       const msg =
         err.response?.data?.message ||
-        'One or more books could not be requested. Please check availability.';
+        'Could not submit borrow request. Some books may already be requested or unavailable.';
       showToast(Array.isArray(msg) ? msg.join(', ') : msg, 'error');
     } finally {
       setSubmitting(false);
@@ -59,119 +154,204 @@ export default function ReadingListPage() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Print-Only Header */}
-      <div className="hidden print-only-header border-b pb-4 mb-4">
-        <h1 className="text-2xl font-bold">Library Management - Personal Reading List</h1>
-        <p className="text-sm text-gray-600">Printed on {new Date().toLocaleDateString()}</p>
-      </div>
-
-      {/* Screen Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-charcoal dark:text-linen">My Reading List</h1>
           <p className="text-sm text-charcoal-muted dark:text-gray-300">
-            {readingList.length} {readingList.length === 1 ? 'book' : 'books'} saved for borrowing or printing
+            {readingList.length} {readingList.length === 1 ? 'title' : 'titles'} saved locally for quick access
           </p>
         </div>
 
         {readingList.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2.5 no-print">
+          <div className="no-print flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-charcoal text-sm font-semibold text-charcoal dark:text-linen hover:bg-linen dark:hover:bg-gray-800 transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-charcoal text-sm font-semibold hover:bg-linen dark:hover:bg-gray-800 transition"
             >
               <PrinterIcon className="w-4 h-4" />
-              <span>Print Reading List</span>
+              <span>Print List</span>
             </button>
 
             <button
               type="button"
-              onClick={handleClearList}
-              className="px-4 py-2.5 rounded-xl border border-terracotta/50 text-terracotta text-sm font-semibold hover:bg-terracotta/10 transition"
+              onClick={clearReadingList}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-terracotta text-terracotta text-sm font-semibold hover:bg-terracotta/10 transition"
             >
-              Clear List
+              <TrashIcon className="w-4 h-4" />
+              <span>Clear List</span>
             </button>
 
-            <button
-              type="button"
-              onClick={handleSubmitBorrowRequests}
-              disabled={submitting}
-              className="px-5 py-2.5 rounded-xl bg-sage hover:bg-sage-hover text-white text-sm font-semibold shadow-sm disabled:opacity-50 transition"
-            >
-              {submitting ? 'Submitting Requests...' : 'Submit Borrow Request'}
-            </button>
+            {!selectionMode ? (
+              <button
+                type="button"
+                onClick={handleActivateSelection}
+                disabled={loadingAvailability}
+                className="px-5 py-2 rounded-xl bg-sage hover:bg-sage-hover text-white text-sm font-semibold shadow-sm disabled:opacity-50 transition"
+              >
+                {loadingAvailability ? 'Checking Copies...' : 'Submit Borrow Request'}
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectionMode(false);
+                    setSelectedIds([]);
+                  }}
+                  className="px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 text-sm font-semibold hover:bg-linen dark:hover:bg-gray-800 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmBorrowRequest}
+                  disabled={submitting || selectedIds.length === 0}
+                  className="px-5 py-2 rounded-xl bg-sage hover:bg-sage-hover text-white text-sm font-semibold shadow-sm disabled:opacity-50 transition"
+                >
+                  {submitting
+                    ? 'Submitting...'
+                    : `Confirm & Borrow (${selectedIds.length})`}
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>
 
+      {selectionMode && readingList.length > 0 && (
+        <div className="no-print p-4 rounded-2xl bg-sage/10 border border-sage/30 text-sm text-charcoal dark:text-linen flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <span>
+            Select the available books you wish to borrow, then click{' '}
+            <strong>Confirm &amp; Borrow</strong>. Unavailable titles cannot be selected.
+          </span>
+          <span className="text-xs font-semibold text-sage dark:text-sage-light">
+            {selectedIds.length} selected
+          </span>
+        </div>
+      )}
+
       {readingList.length === 0 ? (
-        <div className="rounded-2xl bg-linen dark:bg-charcoal border border-gray-200 dark:border-gray-700 p-12 text-center space-y-3">
+        <div className="rounded-2xl bg-linen dark:bg-charcoal border border-gray-200 dark:border-gray-700 p-12 text-center space-y-4">
           <BookmarkIcon className="w-12 h-12 text-sage dark:text-sage-light mx-auto" />
-          <h2 className="text-xl font-bold text-charcoal dark:text-linen">
-            Your reading list is empty
-          </h2>
+          <h2 className="text-xl font-bold text-charcoal dark:text-linen">Your reading list is empty</h2>
           <p className="text-sm text-charcoal-muted dark:text-gray-300 max-w-md mx-auto">
-            Browse our catalog and save titles you want to borrow or print for your next library visit.
+            Browse the library catalog and save books you plan to read or borrow next.
           </p>
-          <div className="pt-2">
-            <Link
-              to="/catalog"
-              className="inline-block px-6 py-2.5 rounded-xl bg-sage hover:bg-sage-hover text-white text-sm font-semibold transition"
-            >
-              Browse Catalog
-            </Link>
-          </div>
+          <Link
+            to="/catalog"
+            className="inline-block px-6 py-2.5 rounded-xl bg-sage text-white text-sm font-semibold hover:bg-sage-hover transition"
+          >
+            Browse Catalog
+          </Link>
         </div>
       ) : (
         <div className="space-y-3">
-          {readingList.map((book) => (
-            <div
-              key={book.id}
-              className="rounded-2xl bg-linen dark:bg-charcoal border border-gray-200 dark:border-gray-700 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-20 rounded-xl bg-white dark:bg-charcoal-slate border border-gray-200 dark:border-gray-700 flex items-center justify-center overflow-hidden flex-shrink-0">
-                  {book.coverImage ? (
-                    <img src={book.coverImage} alt={book.title} className="w-full h-full object-cover" />
-                  ) : (
-                    <BookOpenIcon className="w-6 h-6 text-sage dark:text-sage-light" />
+          {readingList.map((book) => {
+            const available = isBookAvailable(book);
+            const liveInfo = availabilityMap[book.id];
+            const availableCopies =
+              typeof liveInfo?.availableCopies === 'number'
+                ? liveInfo.availableCopies
+                : typeof book.availableCopies === 'number'
+                ? book.availableCopies
+                : 1;
+            const isChecked = selectedIds.includes(Number(book.id));
+
+            return (
+              <div
+                key={book.id}
+                onClick={() => {
+                  if (selectionMode && available) {
+                    toggleBookSelection(book);
+                  }
+                }}
+                className={`rounded-2xl bg-linen dark:bg-charcoal border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition ${
+                  selectionMode && available ? 'cursor-pointer' : ''
+                } ${
+                  selectionMode && isChecked
+                    ? 'border-sage ring-2 ring-sage/25'
+                    : 'border-gray-200 dark:border-gray-700'
+                } ${!available ? 'opacity-85' : ''}`}
+              >
+                <div className="flex items-start sm:items-center gap-4">
+                  {selectionMode && (
+                    <div className="pt-1 sm:pt-0" onClick={(e) => e.stopPropagation()}>
+                      <input
+                        type="checkbox"
+                        checked={available && isChecked}
+                        disabled={!available}
+                        onChange={() => toggleBookSelection(book)}
+                        aria-label={`Select ${book.title} for borrowing`}
+                        className="w-5 h-5 rounded border-gray-300 text-sage focus:ring-sage disabled:opacity-40 disabled:cursor-not-allowed"
+                      />
+                    </div>
                   )}
+
+                  <div className="w-12 h-16 rounded-lg bg-sage-tint dark:bg-charcoal-slate flex-shrink-0 overflow-hidden flex items-center justify-center">
+                    {book.coverImage ? (
+                      <img src={book.coverImage} alt={book.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <BookOpenIcon className="w-6 h-6 text-sage dark:text-sage-light" />
+                    )}
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold text-sage dark:text-sage-light">
+                        {book.genreName || 'General'}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                          available
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                            : 'bg-terracotta/15 text-terracotta'
+                        }`}
+                      >
+                        {available ? `${availableCopies} available` : 'Unavailable (0 copies)'}
+                      </span>
+                    </div>
+
+                    <Link
+                      to={`/books/${book.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="block text-lg font-bold text-charcoal dark:text-linen hover:underline"
+                    >
+                      {book.title}
+                    </Link>
+                    <p className="text-sm text-charcoal-muted dark:text-gray-300">
+                      by {book.author} {book.isbn ? `• ISBN: ${book.isbn}` : ''}
+                    </p>
+
+                    {!available && (
+                      <p className="text-xs font-medium text-terracotta">
+                        Not available for borrowing — all library copies are currently checked out.
+                      </p>
+                    )}
+                  </div>
                 </div>
 
-                <div>
-                  <span className="text-xs font-semibold text-sage dark:text-sage-light">
-                    {book.genreName || 'General'}
-                  </span>
+                <div
+                  className="no-print flex items-center gap-2 self-end sm:self-center"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <Link
                     to={`/books/${book.id}`}
-                    className="block text-lg font-bold text-charcoal dark:text-linen hover:underline"
+                    className="px-3.5 py-2 rounded-xl border border-gray-300 dark:border-gray-600 text-xs font-semibold hover:bg-white dark:hover:bg-gray-800 transition"
                   >
-                    {book.title}
+                    Details
                   </Link>
-                  <p className="text-sm text-charcoal-muted dark:text-gray-300">
-                    by {book.author} {book.isbn ? `• ISBN: ${book.isbn}` : ''}
-                  </p>
+                  <button
+                    type="button"
+                    onClick={() => removeFromReadingList(book.id)}
+                    className="px-3.5 py-2 rounded-xl text-xs font-semibold text-terracotta hover:bg-terracotta/10 transition"
+                  >
+                    Remove
+                  </button>
                 </div>
               </div>
-
-              <div className="flex items-center gap-2 self-end sm:self-center no-print">
-                <Link
-                  to={`/books/${book.id}`}
-                  className="px-3.5 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-charcoal-slate text-xs font-semibold hover:bg-gray-50 dark:hover:bg-gray-800 transition"
-                >
-                  Details
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => handleRemove(book)}
-                  className="px-3.5 py-2 rounded-xl bg-terracotta/15 text-terracotta hover:bg-terracotta hover:text-white text-xs font-semibold transition"
-                >
-                  Remove
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

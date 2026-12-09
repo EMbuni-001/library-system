@@ -43,6 +43,7 @@ export default function LoginPage() {
   }, [isAuthenticated, navigate, from]);
 
   const handleChange = (e) => {
+    setErrorMsg('');
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
@@ -57,7 +58,8 @@ export default function LoginPage() {
         password: formData.password,
       });
 
-      const token = res.data?.access_token || res.data?.token;
+      const token =
+        res.data?.accessToken || res.data?.access_token || res.data?.token;
       if (!token) {
         throw new Error('Authentication token missing from server response.');
       }
@@ -129,7 +131,7 @@ export default function LoginPage() {
               required
               value={formData.email}
               onChange={handleChange}
-              placeholder="patron@example.com"
+              placeholder="patron@library.org"
               className="w-full px-3.5 py-2.5 text-sm"
             />
           </div>

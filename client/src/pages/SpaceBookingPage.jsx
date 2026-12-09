@@ -14,6 +14,7 @@ export default function SpaceBookingPage() {
 
   const [spaces, setSpaces] = useState([]);
   const [loadingSpaces, setLoadingSpaces] = useState(true);
+  const [spacesError, setSpacesError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [conflictError, setConflictError] = useState('');
 
@@ -26,15 +27,32 @@ export default function SpaceBookingPage() {
 
   useEffect(() => {
     let mounted = true;
+    setLoadingSpaces(true);
+    setSpacesError('');
+
     api
       .get('/spaces')
       .then((res) => {
-        if (mounted && Array.isArray(res.data)) {
-          setSpaces(res.data);
-        }
+        if (!mounted) return;
+        const payload = res.data;
+        const list = Array.isArray(payload)
+          ? payload
+          : Array.isArray(payload?.spaces)
+          ? payload.spaces
+          : Array.isArray(payload?.items)
+          ? payload.items
+          : Array.isArray(payload?.data)
+          ? payload.data
+          : [];
+        setSpaces(list);
       })
-      .catch(() => {
-        if (mounted) setSpaces([]);
+      .catch((err) => {
+        if (!mounted) return;
+        setSpaces([]);
+        const msg =
+          err.response?.data?.message ||
+          `Unable to load study spaces (${err.response?.status || 'network error'}).`;
+        setSpacesError(Array.isArray(msg) ? msg.join(', ') : msg);
       })
       .finally(() => {
         if (mounted) setLoadingSpaces(false);
@@ -113,12 +131,26 @@ export default function SpaceBookingPage() {
       {/* Available Rooms Overview */}
       {loadingSpaces ? (
         <SkeletonLoader count={3} />
-      ) : spaces.length > 0 && (
+      ) : spacesError ? (
+        <div
+          role="alert"
+          className="p-4 rounded-xl bg-terracotta/15 border border-terracotta text-terracotta text-sm font-semibold"
+        >
+          {spacesError}
+        </div>
+      ) : spaces.length === 0 ? (
+        <div className="p-5 rounded-2xl bg-linen dark:bg-charcoal border border-gray-200 dark:border-gray-700 text-sm text-charcoal-muted dark:text-gray-300">
+          No study spaces found in the database. Run database seeding in <code className="font-mono">api/</code> to populate study spaces.
+        </div>
+      ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {spaces.map((space) => (
             <div
               key={space.id}
-              onClick={() => setForm((prev) => ({ ...prev, spaceId: String(space.id) }))}
+              onClick={() => {
+                setConflictError('');
+                setForm((prev) => ({ ...prev, spaceId: String(space.id) }));
+              }}
               className={`cursor-pointer rounded-2xl p-5 border transition-all ${
                 String(form.spaceId) === String(space.id)
                   ? 'bg-sage/10 border-sage ring-2 ring-sage/30'

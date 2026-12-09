@@ -1,3 +1,4 @@
+
 import {
   BadRequestException,
   ConflictException,
@@ -220,9 +221,9 @@ export class BorrowRequestsService {
           );
         }
 
-        const returnDate = new Date();
+        const returnedAt = new Date();
         const fineAmount = existing.dueDate
-          ? calculateFine(existing.dueDate, returnDate)
+          ? calculateFine(existing.dueDate, returnedAt)
           : 0;
 
         await tx.book.updateMany({
@@ -239,7 +240,7 @@ export class BorrowRequestsService {
           where: { id },
           data: {
             status: BorrowStatus.RETURNED,
-            returnDate,
+            returnedAt,
             fineAmount,
           },
         });

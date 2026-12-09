@@ -1,3 +1,4 @@
+
 generator client {
   provider = "prisma-client-js"
 }
@@ -54,31 +55,25 @@ model Book {
   totalCopies     Int             @default(1)
   availableCopies Int             @default(1)
   genreId         Int
-  genre           Genre           @relation(fields: [genreId], references: [id])
+  genre           Genre           @relation(fields: [genreId], references: [id], onDelete: Restrict)
   createdAt       DateTime        @default(now())
   borrowRequests  BorrowRequest[]
   reviews         Review[]
-
-  @@index([genreId])
-  @@index([title])
 }
 
 model BorrowRequest {
-  id          Int          @id @default(autoincrement())
-  userId      Int
-  bookId      Int
-  bookTitle   String
-  bookAuthor  String
-  status      BorrowStatus @default(REQUESTED)
-  requestDate DateTime     @default(now())
-  dueDate     DateTime?
-  returnDate  DateTime?
-  fineAmount  Float        @default(0)
-  user        User         @relation(fields: [userId], references: [id])
-  book        Book         @relation(fields: [bookId], references: [id])
-
-  @@index([userId])
-  @@index([bookId])
+  id         Int          @id @default(autoincrement())
+  userId     Int
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookId     Int
+  book       Book         @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  bookTitle  String
+  bookAuthor String
+  status     BorrowStatus @default(REQUESTED)
+  requestDate DateTime    @default(now())
+  dueDate    DateTime?
+  returnedAt DateTime?
+  fineAmount Float        @default(0)
 }
 
 model Space {
@@ -92,28 +87,25 @@ model Space {
 model Booking {
   id        Int           @id @default(autoincrement())
   userId    Int
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   spaceId   Int
+  space     Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   date      String
   startTime String
   endTime   String
   status    BookingStatus @default(CONFIRMED)
-  user      User          @relation(fields: [userId], references: [id])
-  space     Space         @relation(fields: [spaceId], references: [id])
-
-  @@index([userId])
-  @@index([spaceId, date])
+  createdAt DateTime      @default(now())
 }
 
 model Review {
   id        Int      @id @default(autoincrement())
   bookId    Int
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
   userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   rating    Int
   comment   String
   createdAt DateTime @default(now())
-  book      Book     @relation(fields: [bookId], references: [id])
-  user      User     @relation(fields: [userId], references: [id])
 
   @@unique([bookId, userId])
-  @@index([bookId])
 }

@@ -13,11 +13,23 @@ This application directly supports **UN SDG 4: Quality Education** (Target 4.3 &
 
 ## Core & Enhanced Features
 
+- **Role-Based Access Control:** Public registration (assigns `PATRON`), JWT authentication, user dropdown with quick stats and sign-out, and librarian-protected management views (`/admin/*`)
 - **Landing & Catalog Experience:** Split hero landing page, dynamic "Pick up where you left off" history, auto-scrolling "Trending This Week" top 5 carousel, "New Arrivals" grid, debounced live search, genre filtering, sorting, and `1-50 of 100` pagination.
 - **Book Reviews & Deduplication:** Star ratings (1–5), collapsible review lists (`Show all reviews` / `Show fewer reviews`), `"No reviews yet"` fallback, and server-side similarity filtering to prevent duplicate reviews.
-- **Reading List & Borrow Tracking:** Persistent `localStorage` reading list, print-friendly stylesheet, and backend borrow request workflow with authoritative overdue fine calculations in **KSh**.
+- **Catalog, Reading List & Reviews:** Search and filter books by title, author, or genre; view book details and star ratings/reviews; maintain a printable reading list; and submit borrow requests for a single book or selected available books in the reading list (with unavailable titles clearly disabled and explained).
+- **Overdue Fine Calculation:** Tracks borrow lifecycle timestamps (`requestDate`, `dueDate`, `returnedAt`) and calculates overdue fines on return.
 - **Study Space Reservations:** Controlled booking form with server-side overlap detection returning `409 Conflict` on double-booked slots.
+- **Theme & Dark Mode Persistence:** Switch between **Linen**, **Mist**, **Sand**, and **Nature** presets with dark/light mode persistence in `localStorage`.
 - **Security & UX:** JWT authentication with automatic logout on expiry, `@Roles('LIBRARIAN')` backend guards, rate-limited auth endpoints, XSS sanitization, Error Boundary, skeleton loaders, and accessible WCAG-compliant contrast.
+
+## Seeded Demo Accounts
+
+Run database seeding before testing demo accounts:
+
+| Role          | Email                   | Password         |
+| :------------ | :---------------------- | :--------------- |
+| **Librarian** | `librarian@library.org` | `Librarian@2026` |
+| **Patron**    | `patron@library.org`    | `Patron@2026`    |
 
 ## Tech Stack
 

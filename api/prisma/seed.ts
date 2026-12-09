@@ -1,3 +1,4 @@
+
 import { PrismaClient, Role } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
@@ -61,9 +62,20 @@ const SPACES = [
     description:
       'Dedicated quiet zone for thesis work, reference texts, and extended study sessions.',
   },
+  {
+    name: 'Seminar & Media Suite',
+    capacity: 16,
+    description:
+      'Flexible presentation and seminar space with dual displays and acoustic panels.',
+  },
+  {
+    name: 'Solo Focus Booths',
+    capacity: 4,
+    description:
+      'Compact acoustic booths designed for distraction-free deep reading and exam prep.',
+  },
 ];
 
-// Top 100 Global Classics catalog mapped across the 6 library genres
 const BOOKS: SeedBook[] = [
   // 1. African & Diaspora Fiction (16 books)
   { title: 'Things Fall Apart', author: 'Chinua Achebe', isbn: '978-0385474542', genreSlug: 'african-diaspora-fiction', totalCopies: 5, availableCopies: 4 },
@@ -193,7 +205,6 @@ const REVIEW_COMMENTS = [
   'Balanced, insightful, and beautifully written. One of my favorite reads this year.',
 ];
 
-// Leave a few books unreviewed so empty review states can be verified in the UI
 const UNREVIEWED_ISBNS = new Set([
   '978-0140061406',
   '978-0141182803',
@@ -204,69 +215,94 @@ const UNREVIEWED_ISBNS = new Set([
 ]);
 
 async function main(): Promise<void> {
-  const librarianPasswordHash = await bcrypt.hash('Librarian@123', 10);
-  const patronPasswordHash = await bcrypt.hash('Patron@123', 10);
+  const librarianPasswordHash = await bcrypt.hash('Librarian@2026', 10);
+  const patronPasswordHash = await bcrypt.hash('Patron@2026', 10);
 
-  // 1. Seed Librarian and 12 Patron accounts
+  // 1. Upsert Librarian, Demo Patron, and 12 Additional Patrons (always refresh passwordHash)
   const userRows = [
     {
       name: 'Chief Librarian',
-      email: 'librarian@example.com',
+      email: 'librarian@library.org',
       passwordHash: librarianPasswordHash,
       role: Role.LIBRARIAN,
     },
+    {
+      name: 'Demo Patron',
+      email: 'patron@library.org',
+      passwordHash: patronPasswordHash,
+      role: Role.PATRON,
+    },
     ...PATRON_NAMES.map((name, index) => ({
       name,
-      email: `patron${index + 1}@example.com`,
+      email: `patron${index + 1}@library.org`,
       passwordHash: patronPasswordHash,
       role: Role.PATRON,
     })),
   ];
 
-  await prisma.user.createMany({
-    data: userRows,
-    skipDuplicates: true,
-  });
+  for (const row of userRows) {
+    await prisma.user.upsert({
+      where: { email: row.email },
+      update: {
+        name: row.name,
+        passwordHash: row.passwordHash,
+        role: row.role,
+      },
+      create: row,
+    });
+  }
 
-  // 2. Seed Genres
-  await prisma.genre.createMany({
-    data: GENRES,
-    skipDuplicates: true,
-  });
+  // 2. Upsert Genres
+  for (const genre of GENRES) {
+    await prisma.genre.upsert({
+      where: { slug: genre.slug },
+      update: { name: genre.name },
+      create: genre,
+    });
+  }
 
   const genres = await prisma.genre.findMany();
   const genreIdBySlug = new Map(genres.map((g) => [g.slug, g.id]));
 
-  // 3. Seed Books with Open Library ISBN cover URLs
-  const bookRows = BOOKS.map((book) => {
+  // 3. Upsert Books
+  for (const book of BOOKS) {
     const genreId = genreIdBySlug.get(book.genreSlug);
     if (!genreId) {
       throw new Error(`Missing genre for slug: ${book.genreSlug}`);
     }
     const cleanIsbn = book.isbn.replace(/-/g, '');
-    return {
-      title: book.title,
-      author: book.author,
-      isbn: book.isbn,
-      coverImage: `https://covers.openlibrary.org/b/isbn/${cleanIsbn}-M.jpg`,
-      totalCopies: book.totalCopies,
-      availableCopies: book.availableCopies,
-      genreId,
-    };
-  });
+    await prisma.book.upsert({
+      where: { isbn: book.isbn },
+      update: {
+        title: book.title,
+        author: book.author,
+        genreId,
+      },
+      create: {
+        title: book.title,
+        author: book.author,
+        isbn: book.isbn,
+        coverImage: `https://covers.openlibrary.org/b/isbn/${cleanIsbn}-M.jpg`,
+        totalCopies: book.totalCopies,
+        availableCopies: book.availableCopies,
+        genreId,
+      },
+    });
+  }
 
-  await prisma.book.createMany({
-    data: bookRows,
-    skipDuplicates: true,
-  });
+  // 4. Upsert All 6 Study Spaces
+  for (const space of SPACES) {
+    await prisma.space.upsert({
+      where: { name: space.name },
+      update: {
+        capacity: space.capacity,
+        description: space.description,
+      },
+      create: space,
+    });
+  }
 
-  // 4. Seed Study Spaces
-  await prisma.space.createMany({
-    data: SPACES,
-    skipDuplicates: true,
-  });
-
-  // 5. Seed 3 to 12 unique reviews per book from seeded patrons
+  // 5. Seed Reviews
   const patrons = await prisma.user.findMany({
     where: { role: Role.PATRON },
     orderBy: { id: 'asc' },
@@ -315,8 +351,9 @@ async function main(): Promise<void> {
     });
   }
 
+  const totalSpaces = await prisma.space.count();
   console.log(
-    `Seed complete: ${userRows.length} users, ${GENRES.length} genres, ${BOOKS.length} books, ${SPACES.length} spaces.`,
+    `Seed complete: ${userRows.length} users, ${GENRES.length} genres, ${BOOKS.length} books, ${totalSpaces} spaces.`,
   );
 }
 

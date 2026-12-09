@@ -1,147 +1,183 @@
 
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import api from '../api/axios';
+import { useAuth } from '../context/AuthContext';
 import { useReadingList } from '../context/ReadingListContext';
 import { useToast } from '../context/ToastContext';
-import SkeletonLoader from '../components/SkeletonLoader';
+import { recordRecentlyViewed } from './LandingPage';
 import BookReviews from '../components/BookReviews';
 import StarRating from '../components/StarRating';
-import { recordRecentlyViewed } from './LandingPage';
-import { BookOpenIcon, BookmarkIcon, ChevronRightIcon } from '../components/Icons';
+import SkeletonLoader from '../components/SkeletonLoader';
+import { BookOpenIcon, BookmarkIcon, ChevronLeftIcon } from '../components/Icons';
 
-export default function BookDetail() {
+export default function BookDetailPage() {
   const { id } = useParams();
-  const { readingList, dispatch } = useReadingList();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated } = useAuth();
+  const { isInReadingList, toggleReadingList } = useReadingList();
   const { showToast } = useToast();
 
   const [book, setBook] = useState(null);
-  const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [imgError, setImgError] = useState(false);
+  const [borrowing, setBorrowing] = useState(false);
 
   useEffect(() => {
     let mounted = true;
     setLoading(true);
     setError('');
+    setImgError(false);
 
-    async function loadBook() {
-      try {
-        const res = await api.get(`/books/${id}`);
+    api
+      .get(`/books/${id}`)
+      .then((res) => {
         if (!mounted) return;
-        const bookData = res.data;
-        setBook(bookData);
-        setReviews(Array.isArray(bookData.reviews) ? bookData.reviews : []);
-        recordRecentlyViewed(bookData);
-
-        // Fetch dedicated reviews if not nested on book response
-        if (!Array.isArray(bookData.reviews)) {
-          const revRes = await api.get(`/books/${id}/reviews`).catch(() => ({ data: [] }));
-          if (mounted && Array.isArray(revRes.data)) {
-            setReviews(revRes.data);
-          }
+        const payload = res.data?.book || res.data || null;
+        if (!payload || typeof payload !== 'object') {
+          setError('Book details were not found.');
+          setBook(null);
+          return;
         }
-      } catch (err) {
-        if (mounted) {
-          setError(err.response?.data?.message || 'Book not found.');
+        setBook(payload);
+        try {
+          recordRecentlyViewed(payload);
+        } catch {
+          // Ignore storage issues
         }
-      } finally {
+      })
+      .catch((err) => {
+        if (!mounted) return;
+        const msg = err.response?.data?.message || 'Book details could not be loaded.';
+        setError(Array.isArray(msg) ? msg.join(', ') : msg);
+      })
+      .finally(() => {
         if (mounted) setLoading(false);
-      }
-    }
+      });
 
-    loadBook();
     return () => {
       mounted = false;
     };
   }, [id]);
 
+  const handleReviewAdded = (newReview) => {
+    if (!newReview) return;
+    setBook((prev) => {
+      if (!prev) return prev;
+      const existingReviews = Array.isArray(prev.reviews) ? prev.reviews : [];
+      return {
+        ...prev,
+        reviews: [newReview, ...existingReviews],
+      };
+    });
+  };
+
+  const handleBorrowBook = async () => {
+    if (!book) return;
+
+    if (!isAuthenticated) {
+      showToast('Please log in to submit a borrow request.', 'info');
+      navigate('/login', { state: { from: location } });
+      return;
+    }
+
+    const copies = Number(book.availableCopies ?? 0);
+    if (copies <= 0) {
+      showToast(`"${book.title}" has no available copies right now.`, 'error');
+      return;
+    }
+
+    setBorrowing(true);
+    try {
+      await api.post('/borrow-requests', {
+        bookId: Number(book.id),
+      });
+      showToast(`Borrow request submitted for "${book.title}".`, 'success');
+      navigate('/my-activity');
+    } catch (err) {
+      const msg =
+        err.response?.data?.message ||
+        'Could not submit borrow request for this book.';
+      showToast(Array.isArray(msg) ? msg.join(', ') : msg, 'error');
+    } finally {
+      setBorrowing(false);
+    }
+  };
+
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <SkeletonLoader count={3} />
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <SkeletonLoader count={2} />
       </div>
     );
   }
 
   if (error || !book) {
     return (
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center">
-        <div className="rounded-2xl bg-linen dark:bg-charcoal p-8 border border-gray-200 dark:border-gray-700">
-          <h1 className="text-2xl font-bold text-charcoal dark:text-linen mb-2">Book Unavailable</h1>
-          <p className="text-sm text-charcoal-muted dark:text-gray-300 mb-6">{error}</p>
-          <Link
-            to="/catalog"
-            className="inline-block px-5 py-2.5 rounded-xl bg-sage text-white text-sm font-semibold hover:bg-sage-hover transition"
-          >
-            Back to Catalog
-          </Link>
-        </div>
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center space-y-4">
+        <p className="text-lg font-semibold text-terracotta">{error || 'Book not found'}</p>
+        <Link
+          to="/catalog"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sage text-white text-sm font-semibold"
+        >
+          <ChevronLeftIcon className="w-4 h-4" />
+          <span>Back to Catalog</span>
+        </Link>
       </div>
     );
   }
 
-  const isSaved = readingList.some((item) => item.id === book.id);
-  const isAvailable = Number(book.availableCopies) > 0;
+  const saved = typeof isInReadingList === 'function' ? isInReadingList(book.id) : false;
+  const reviews = Array.isArray(book.reviews) ? book.reviews : [];
   const averageRating =
     reviews.length > 0
-      ? reviews.reduce((acc, r) => acc + Number(r.rating || 0), 0) / reviews.length
+      ? reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / reviews.length
       : 0;
-
-  const handleToggleReadingList = () => {
-    if (isSaved) {
-      dispatch({ type: 'REMOVE_BOOK', payload: book.id });
-      showToast(`Removed "${book.title}" from Reading List`, 'info');
-    } else {
-      dispatch({
-        type: 'ADD_BOOK',
-        payload: {
-          id: book.id,
-          title: book.title,
-          author: book.author,
-          isbn: book.isbn,
-          coverImage: book.coverImage || '',
-          genreName: book.genre?.name || 'General',
-        },
-      });
-      showToast(`Added "${book.title}" to Reading List`, 'success');
-    }
-  };
+  const availableCopies = Number(book.availableCopies ?? 0);
+  const totalCopies = Number(book.totalCopies ?? availableCopies);
+  const isAvailable = availableCopies > 0;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Breadcrumb Navigation */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm text-charcoal-muted dark:text-gray-400 flex-wrap">
-        <Link to="/" className="hover:text-sage dark:hover:text-sage-light transition">
-          Home
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <div>
+        <Link
+          to="/catalog"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-sage dark:text-sage-light hover:underline"
+        >
+          <ChevronLeftIcon className="w-4 h-4" />
+          <span>Back to Catalog</span>
         </Link>
-        <ChevronRightIcon className="w-4 h-4" />
-        <Link to="/catalog" className="hover:text-sage dark:hover:text-sage-light transition">
-          Catalog
-        </Link>
-        <ChevronRightIcon className="w-4 h-4" />
-        <span className="font-semibold text-charcoal dark:text-linen truncate max-w-xs sm:max-w-md">
-          {book.title}
-        </span>
-      </nav>
+      </div>
 
-      {/* Main Book Details Card */}
-      <div className="rounded-2xl bg-linen dark:bg-charcoal border border-gray-200 dark:border-gray-700 p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-8 shadow-sm">
+      {/* Main Book Card */}
+      <article className="rounded-2xl bg-linen dark:bg-charcoal border border-gray-200 dark:border-gray-700 p-6 sm:p-8 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-8">
         <div className="md:col-span-4">
-          <div className="aspect-[3/4] rounded-2xl bg-white dark:bg-charcoal-slate border border-gray-200 dark:border-gray-700 overflow-hidden flex items-center justify-center">
-            {book.coverImage ? (
-              <img src={book.coverImage} alt={book.title} className="w-full h-full object-cover" />
+          <div className="aspect-[3/4] rounded-2xl bg-sage-tint dark:bg-charcoal-slate overflow-hidden border border-gray-200 dark:border-gray-700 flex items-center justify-center">
+            {book.coverImage && !imgError ? (
+              <img
+                src={book.coverImage}
+                alt={book.title || 'Book cover'}
+                onError={() => setImgError(true)}
+                className="w-full h-full object-cover"
+              />
             ) : (
-              <BookOpenIcon className="w-20 h-20 text-sage/60 dark:text-sage-light/60" />
+              <div className="text-center p-6 space-y-2">
+                <BookOpenIcon className="w-12 h-12 text-sage dark:text-sage-light mx-auto" />
+                <p className="text-xs font-medium text-charcoal-muted dark:text-gray-400">
+                  Cover unavailable
+                </p>
+              </div>
             )}
           </div>
         </div>
 
         <div className="md:col-span-8 flex flex-col justify-between space-y-6">
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2.5">
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="px-3 py-1 rounded-full text-xs font-semibold bg-sage/15 text-sage dark:text-sage-light">
-                {book.genre?.name || 'General'}
+                {book.genre?.name || book.genreName || 'General'}
               </span>
               <span
                 className={`px-3 py-1 rounded-full text-xs font-semibold ${
@@ -151,68 +187,92 @@ export default function BookDetail() {
                 }`}
               >
                 {isAvailable
-                  ? `${book.availableCopies} of ${book.totalCopies} Copies Available`
-                  : 'All Copies Currently Borrowed'}
+                  ? `Available (${availableCopies} of ${totalCopies} copies)`
+                  : 'Checked Out (0 available)'}
               </span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-bold text-charcoal dark:text-linen">
-              {book.title}
+            <h1 className="text-3xl sm:text-4xl font-bold text-charcoal dark:text-linen leading-tight">
+              {book.title || 'Untitled Book'}
             </h1>
-            <p className="text-lg text-charcoal-muted dark:text-gray-300">
-              Written by <span className="font-semibold text-charcoal dark:text-linen">{book.author}</span>
+
+            <p className="text-base text-charcoal-muted dark:text-gray-300">
+              by <span className="font-semibold text-charcoal dark:text-linen">{book.author || 'Unknown Author'}</span>
             </p>
 
             {reviews.length > 0 && (
-              <div className="flex items-center gap-2">
-                <StarRating rating={averageRating} readonly />
+              <div className="flex items-center gap-2 pt-1">
+                <StarRating rating={Math.round(averageRating)} readonly size="w-5 h-5" />
                 <span className="text-sm font-semibold text-charcoal dark:text-linen">
-                  {averageRating.toFixed(1)} / 5.0
+                  {averageRating.toFixed(1)}
+                </span>
+                <span className="text-xs text-charcoal-muted dark:text-gray-400">
+                  ({reviews.length} {reviews.length === 1 ? 'review' : 'reviews'})
                 </span>
               </div>
             )}
 
-            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-sm">
-              <div className="p-3 rounded-xl bg-white dark:bg-charcoal-slate border border-gray-200 dark:border-gray-700">
-                <dt className="text-xs text-charcoal-muted dark:text-gray-400">ISBN</dt>
-                <dd className="font-semibold text-charcoal dark:text-linen">{book.isbn || 'N/A'}</dd>
-              </div>
-              <div className="p-3 rounded-xl bg-white dark:bg-charcoal-slate border border-gray-200 dark:border-gray-700">
-                <dt className="text-xs text-charcoal-muted dark:text-gray-400">Total Library Copies</dt>
-                <dd className="font-semibold text-charcoal dark:text-linen">{book.totalCopies ?? 1}</dd>
-              </div>
-            </dl>
+            <div className="pt-2 text-sm text-charcoal-muted dark:text-gray-300 space-y-1">
+              <p>
+                <span className="font-semibold text-charcoal dark:text-linen">ISBN:</span>{' '}
+                {book.isbn || 'N/A'}
+              </p>
+              <p>
+                <span className="font-semibold text-charcoal dark:text-linen">Collection:</span>{' '}
+                Main Campus Library
+              </p>
+            </div>
           </div>
 
           <div className="pt-4 border-t border-gray-200 dark:border-gray-700 flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={handleToggleReadingList}
-              className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold transition shadow-sm ${
-                isSaved
-                  ? 'bg-terracotta hover:bg-terracotta-hover text-white'
-                  : 'bg-sage hover:bg-sage-hover text-white'
+              onClick={handleBorrowBook}
+              disabled={!isAvailable || borrowing}
+              className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold transition ${
+                isAvailable
+                  ? 'bg-sage text-white hover:bg-sage-hover shadow-sm'
+                  : 'bg-gray-200 dark:bg-gray-800 text-gray-500 dark:text-gray-400 cursor-not-allowed'
               }`}
             >
-              <BookmarkIcon className="w-4 h-4" />
-              <span>{isSaved ? 'Remove from Reading List' : 'Add to Reading List'}</span>
+              <BookOpenIcon className="w-5 h-5" />
+              <span>
+                {borrowing
+                  ? 'Submitting Request...'
+                  : isAvailable
+                  ? 'Borrow This Book'
+                  : 'Unavailable to Borrow'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => toggleReadingList(book)}
+              className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold transition ${
+                saved
+                  ? 'bg-terracotta text-white hover:opacity-90'
+                  : 'border border-sage text-sage dark:text-sage-light dark:border-sage-light hover:bg-sage hover:text-white'
+              }`}
+            >
+              <BookmarkIcon className="w-5 h-5" filled={saved} />
+              <span>{saved ? 'Saved in Reading List' : 'Add to Reading List'}</span>
             </button>
 
             <Link
               to="/reading-list"
-              className="px-5 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-charcoal-slate text-sm font-semibold text-charcoal dark:text-linen hover:bg-gray-50 dark:hover:bg-gray-800 transition"
+              className="px-5 py-3 rounded-xl border border-gray-300 dark:border-gray-600 text-sm font-semibold hover:bg-white dark:hover:bg-gray-800 transition"
             >
               Go to Reading List
             </Link>
           </div>
         </div>
-      </div>
+      </article>
 
-      {/* Book Reviews Section */}
+      {/* Reviews Section */}
       <BookReviews
         bookId={book.id}
         reviews={reviews}
-        onReviewAdded={(newReview) => setReviews((prev) => [newReview, ...prev])}
+        onReviewAdded={handleReviewAdded}
       />
     </div>
   );

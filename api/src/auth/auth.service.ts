@@ -1,3 +1,4 @@
+
 import {
   ConflictException,
   Injectable,
@@ -34,8 +35,10 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthResponse> {
+    const normalizedEmail = dto.email.trim().toLowerCase();
+
     const existingUser = await this.prisma.user.findUnique({
-      where: { email: dto.email },
+      where: { email: normalizedEmail },
       select: { id: true },
     });
 
@@ -48,8 +51,8 @@ export class AuthService {
     // Force PATRON role on public self-registration
     const user = await this.prisma.user.create({
       data: {
-        name: dto.name,
-        email: dto.email,
+        name: dto.name.trim(),
+        email: normalizedEmail,
         passwordHash,
         role: Role.PATRON,
       },
@@ -66,8 +69,10 @@ export class AuthService {
   }
 
   async login(dto: LoginDto): Promise<AuthResponse> {
+    const normalizedEmail = dto.email.trim().toLowerCase();
+
     const user = await this.prisma.user.findUnique({
-      where: { email: dto.email },
+      where: { email: normalizedEmail },
       select: {
         id: true,
         name: true,

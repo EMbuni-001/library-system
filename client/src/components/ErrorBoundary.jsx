@@ -1,34 +1,53 @@
 
 import React from 'react';
+import { Link } from 'react-router-dom';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, errorMessage: '' };
   }
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
+  static getDerivedStateFromError(error) {
+    return {
+      hasError: true,
+      errorMessage: error?.message || 'An unexpected error occurred while rendering this view.',
+    };
   }
+
+  componentDidCatch(error, info) {
+    console.error('UI ErrorBoundary caught an error:', error, info);
+  }
+
+  resetError = () => {
+    this.setState({ hasError: false, errorMessage: '' });
+  };
 
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center p-6 bg-linen dark:bg-charcoal-slate">
-          <div className="max-w-md w-full bg-white dark:bg-charcoal p-8 rounded-2xl shadow-md border border-gray-200 dark:border-gray-700 text-center">
-            <h1 className="text-xl font-bold text-charcoal dark:text-linen mb-2">
-              Something went wrong
-            </h1>
-            <p className="text-sm text-charcoal-muted dark:text-gray-300 mb-6">
-              An unexpected error occurred while rendering this view. Refresh the page or return to the home screen.
-            </p>
+        <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+          <h1 className="text-2xl font-bold text-charcoal dark:text-linen">
+            Something went wrong
+          </h1>
+          <p className="text-sm text-charcoal-muted dark:text-gray-300">
+            {this.state.errorMessage}
+          </p>
+          <div className="pt-2 flex items-center justify-center gap-3">
             <button
               type="button"
-              onClick={() => (window.location.href = '/')}
-              className="px-5 py-2.5 rounded-xl bg-sage text-white font-medium hover:bg-sage-hover transition"
+              onClick={this.resetError}
+              className="px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 text-sm font-semibold hover:bg-linen dark:hover:bg-gray-800 transition"
             >
-              Return Home
+              Try Again
             </button>
+            <Link
+              to="/catalog"
+              onClick={this.resetError}
+              className="px-5 py-2.5 rounded-xl bg-sage hover:bg-sage-hover text-white text-sm font-semibold transition"
+            >
+              Return to Catalog
+            </Link>
           </div>
         </div>
       );

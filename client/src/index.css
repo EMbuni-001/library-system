@@ -3,41 +3,190 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --bg-page: #F7F7F2;
-  --bg-card: #FFFFFF;
-  --text-main: #222629;
+/* ==========================================================================
+   LIGHT MODE — 4 Distinct Themes (Linen, Mist, Sand, Nature)
+   ========================================================================== */
+:root,
+html[data-bg-preset='linen'],
+html[data-theme='linen'],
+body[data-bg-preset='linen'],
+body[data-theme='linen'] {
+  --page-bg: #F7F7F2;
+  --surface-bg: #FFFFFF;
+  --card-bg: #FBFBF7;
+  --page-text: #1E2421;
+  --heading-text: #1A211E;
+  --subheading-text: #434E48;
+  --border-color: #DDE2DE;
+  color-scheme: light;
 }
 
-:root[data-bg-preset='mist'] {
-  --bg-page: #EEF2F0;
+html[data-bg-preset='mist'],
+html[data-theme='mist'],
+body[data-bg-preset='mist'],
+body[data-theme='mist'] {
+  --page-bg: #DCECEE;
+  --surface-bg: #F2FAFA;
+  --card-bg: #E8F4F5;
+  --page-text: #112426;
+  --heading-text: #0A191B;
+  --subheading-text: #274548;
+  --border-color: #B8D4D7;
+  color-scheme: light;
 }
 
-:root[data-bg-preset='sand'] {
-  --bg-page: #F3EFE6;
+html[data-bg-preset='sand'],
+html[data-theme='sand'],
+body[data-bg-preset='sand'],
+body[data-theme='sand'] {
+  --page-bg: #EFE0C2;
+  --surface-bg: #FCF6EA;
+  --card-bg: #F7EBD5;
+  --page-text: #241D13;
+  --heading-text: #18120B;
+  --subheading-text: #4B3D2B;
+  --border-color: #D9C39E;
+  color-scheme: light;
 }
 
-.dark {
-  --bg-page: #16191B;
-  --bg-card: #222629;
-  --text-main: #F7F7F2;
+html[data-bg-preset='nature'],
+html[data-theme='nature'],
+body[data-bg-preset='nature'],
+body[data-theme='nature'] {
+  --page-bg: #D2EAD9;
+  --surface-bg: #F0FBF3;
+  --card-bg: #E2F4E7;
+  --page-text: #102616;
+  --heading-text: #081A0D;
+  --subheading-text: #20452B;
+  --border-color: #A9D3B6;
+  color-scheme: light;
 }
 
-html {
-  scroll-behavior: smooth;
+/* ==========================================================================
+   DARK MODE — 4 Distinct Deep Palettes (Linen Dark, Mist Dark, Sand Dark, Nature Dark)
+   ========================================================================== */
+html.dark,
+body.dark,
+html.dark[data-bg-preset='linen'],
+html.dark[data-theme='linen'],
+html[data-bg-preset='linen'].dark,
+html[data-theme='linen'].dark {
+  --page-bg: #151A18;
+  --surface-bg: #1E2522;
+  --card-bg: #232B27;
+  --page-text: #F7F7F2;
+  --heading-text: #FFFFFF;
+  --subheading-text: #CFD8D3;
+  --border-color: #35403B;
+  color-scheme: dark;
 }
 
-body {
-  background-color: var(--bg-page);
-  color: var(--text-main);
-  transition: background-color 0.2s ease, color 0.2s ease;
+html.dark[data-bg-preset='mist'],
+html.dark[data-theme='mist'],
+html[data-bg-preset='mist'].dark,
+html[data-theme='mist'].dark {
+  --page-bg: #0B1B22;
+  --surface-bg: #132831;
+  --card-bg: #18313C;
+  --page-text: #E9F6F9;
+  --heading-text: #FFFFFF;
+  --subheading-text: #B4D4DC;
+  --border-color: #274B59;
+  color-scheme: dark;
 }
 
-/* CSS-only entrance animation for landing sections */
+html.dark[data-bg-preset='sand'],
+html.dark[data-theme='sand'],
+html.dark[data-bg-preset='sand'].dark,
+html[data-theme='sand'].dark {
+  --page-bg: #20170E;
+  --surface-bg: #2D2115;
+  --card-bg: #36281A;
+  --page-text: #FAF2E4;
+  --heading-text: #FFFFFF;
+  --subheading-text: #DFCEB4;
+  --border-color: #523E29;
+  color-scheme: dark;
+}
+
+html.dark[data-bg-preset='nature'],
+html.dark[data-theme='nature'],
+html.dark[data-bg-preset='nature'].dark,
+html[data-theme='nature'].dark {
+  --page-bg: #0B1E12;
+  --surface-bg: #132C1C;
+  --card-bg: #183623;
+  --page-text: #EAF8EE;
+  --heading-text: #FFFFFF;
+  --subheading-text: #B3DEC0;
+  --border-color: #275237;
+  color-scheme: dark;
+}
+
+/* ==========================================================================
+   GLOBAL BASE STYLES
+   ========================================================================== */
+html,
+body,
+#root,
+#root > div,
+main {
+  background-color: var(--page-bg);
+  color: var(--page-text);
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Keep headings and subheadings visible and high-contrast across all 4 themes */
+h1,
+h2,
+h3,
+h4,
+.heading-title {
+  color: var(--heading-text);
+}
+
+h5,
+h6,
+.subheading-text {
+  color: var(--subheading-text);
+}
+
+/* Keep hero banner & footer headings crisp white across all themes */
+section[aria-label="Welcome banner"] h1,
+section[aria-label="Welcome banner"] h2,
+footer h1,
+footer h2,
+footer h3,
+footer h4 {
+  color: #FFFFFF !important;
+}
+
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  background-color: var(--surface-bg);
+  color: var(--page-text);
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--heading-text);
+}
+
+/* ==========================================================================
+   ANIMATIONS & UTILITIES
+   ========================================================================== */
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -46,39 +195,21 @@ body {
 }
 
 .animate-fade-in-up {
-  animation: fadeInUp 0.55s ease-out forwards;
+  animation: fadeInUp 0.28s ease-out both;
 }
 
-/* Micro-interaction focus transitions on form inputs */
-@layer base {
-  input,
-  select,
-  textarea {
-    @apply transition-all duration-200 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-charcoal text-charcoal dark:text-linen;
-  }
-
-  input:focus,
-  select:focus,
-  textarea:focus {
-    @apply outline-none border-sage dark:border-sage-light ring-2 ring-sage/25 shadow-sm;
-  }
-}
-
-/* Print-friendly Reading List rules */
+/* ==========================================================================
+   PRINT STYLES
+   ========================================================================== */
 @media print {
   nav,
   footer,
-  .no-print,
-  button {
+  .no-print {
     display: none !important;
   }
 
   body {
-    background: #ffffff !important;
+    background: #FFFFFF !important;
     color: #000000 !important;
-  }
-
-  .print-only-header {
-    display: block !important;
   }
 }

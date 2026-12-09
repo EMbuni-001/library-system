@@ -5,16 +5,28 @@ const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
   const [darkMode, setDarkMode] = useState(() => {
-    const saved = localStorage.getItem('lms_dark_mode');
-    return saved ? JSON.parse(saved) : false;
+    try {
+      const saved = localStorage.getItem('lms_dark_mode');
+      return saved ? JSON.parse(saved) : false;
+    } catch {
+      return false;
+    }
   });
 
   const [bgPreset, setBgPreset] = useState(() => {
-    return localStorage.getItem('lms_bg_preset') || 'linen';
+    try {
+      return localStorage.getItem('lms_bg_preset') || 'linen';
+    } catch {
+      return 'linen';
+    }
   });
 
   useEffect(() => {
-    localStorage.setItem('lms_dark_mode', JSON.stringify(darkMode));
+    try {
+      localStorage.setItem('lms_dark_mode', JSON.stringify(darkMode));
+    } catch {
+      // Ignore storage errors
+    }
     const root = document.documentElement;
     if (darkMode) {
       root.classList.add('dark');
@@ -24,8 +36,14 @@ export function ThemeProvider({ children }) {
   }, [darkMode]);
 
   useEffect(() => {
-    localStorage.setItem('lms_bg_preset', bgPreset);
-    document.documentElement.setAttribute('data-bg-preset', bgPreset);
+    try {
+      localStorage.setItem('lms_bg_preset', bgPreset);
+    } catch {
+      // Ignore storage errors
+    }
+    const root = document.documentElement;
+    root.setAttribute('data-bg-preset', bgPreset);
+    root.setAttribute('data-theme', bgPreset);
   }, [bgPreset]);
 
   const toggleDarkMode = () => setDarkMode((prev) => !prev);
