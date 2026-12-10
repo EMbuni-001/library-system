@@ -10,7 +10,7 @@ A full-stack, mobile-first Library Management System built with **NestJS**, **Pr
 
 ## Live Deployed URLs
 
-- **Frontend (Netlify):** `https://eclectic-stroopwafel-c1b078.netlify.app/catalog`
+- **Frontend (Netlify):** `https://eclectic-stroopwafel-c1b078.netlify.app`
 - **Backend API (Render):** `https://library-system-l6t7.onrender.com`
 
 ## Core & Enhanced Features

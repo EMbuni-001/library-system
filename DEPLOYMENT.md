@@ -7,7 +7,7 @@
 
 - **Database:** Managed PostgreSQL instance hosted on Render.
 - **Backend (`api/`):** NestJS application deployed as a Render Web Service.
-- **Frontend (`client/`):** React + Vite static build deployed on Vercel.
+- **Frontend (`client/`):** React + Vite static build deployed on Netlify.
 
 ## Backend Deployment Steps (Render)
 
@@ -19,7 +19,7 @@
 4. Set environment variables: `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL`, and `NODE_ENV`.
 5. Seeded initial production data once via `DATABASE_URL="<EXTERNAL_URL>" npx prisma db seed`.
 
-## Frontend Deployment Steps (Vercel)
+## Frontend Deployment Steps (Netlify)
 
 1. Imported the GitHub repository into Vercel with **Root Directory** set to `client`.
 2. Configured Vite build settings (`npm run build`, output directory `dist`).
@@ -33,6 +33,6 @@
 - **Prisma Client Generation on Build:** Included `npx prisma generate` inside Render's Build Command because generated Prisma artifacts are excluded from Git.
 - **Production Database Migrations:** Used `npx prisma migrate deploy` (non-interactive) in the Start Command instead of `migrate dev`.
 - **Cross-Origin Resource Sharing (CORS):** Updated `FRONTEND_URL` on Render after obtaining the final Vercel domain so browser requests pass CORS checks cleanly.
-- **Cross-Origin Resource Sharing (2):** Updated `FRONTEND_URL` on Render after obtaining the final Vercel domain and resolved display issues on the frontend.
+- **Cross-Origin Resource Sharing (2):** Updated `FRONTEND_URL` on Render after obtaining the final Netlify domain and resolved display issues on the frontend.
 - **Code files not updated after deployment:** Not updating files such as `client/.env.production` file with the actual app link instead of the placeholder information led to failed loading pages on the browser.
 ```
