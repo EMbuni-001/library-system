@@ -66,57 +66,151 @@ npx prisma migrate deploy
 
 Do not use prisma migrate dev or prisma migrate reset against the production database.
 
-## Screenshots
+## 📸 Screenshots
 
 ### Landing Page
+
 ![Hero](./images/screenshots/landing-page/hero.png)
+
+*The main landing page showcasing featured books and a welcoming interface.*
+
 ![Pick up where you left off](./images/screenshots/landing-page/recent.png)
+
+*A "recently viewed" section helps patrons resume their reading journey.*
+
 ![Trending this week](./images/screenshots/landing-page/trending.png)
+
+*Trending books are highlighted to encourage discovery.*
+
 ![New arrivals](./images/screenshots/landing-page/new-arrivals.png)
+
+*Newly added books appear in a dedicated section for regular visitors.*
+
 ![Footer](./images/screenshots/landing-page/footer.png)
 
+*The footer contains quick links and library information.*
+
 ### Catalog
+
 ![Catalog - genre filter](./images/screenshots/catalog/genre-filter.png)
+
+*Patrons can filter books by genre using an intuitive sidebar.*
+
 ![Catalogue - pagination](./images/screenshots/catalog/pagination.png)
+
+*Large catalogs are broken into pages for easy browsing.*
+
 ![Book details](./images/screenshots/catalog/book-details.png)
+
+*Each book has a detailed view with cover, author, and availability.*
+
 ![Book details - reviews](./images/screenshots/catalog/book-details-reviews.png)
+
+*Reviews and ratings from other patrons are displayed below the book details.*
+
 ![Book review - Submit for logged in user](./images/screenshots/catalog/br-submit-user.png)
 
+*Logged-in patrons can submit their own reviews and ratings.*
+
 ### Reading List
+
 ![Reading list](./images/screenshots/reading-list/reading-list.png)
+
+*Patrons can track books they are currently reading or have borrowed.*
+
 ![Reading list - print](./images/screenshots/reading-list/print.png)
+
+*A print-friendly view allows patrons to keep physical records.*
+
 ![Submit borrow request](./images/screenshots/reading-list/submit-borrow-request.png)
+
+*Patrons can submit borrow requests directly from their reading list.*
+
 ![Submit borrow request - not available](./images/screenshots/reading-list/borrow-request-not-available.png)
 
+*If a book is unavailable, patrons are notified clearly.*
+
 ### Study Space
+
 ![Study space - descriptive options](./images/screenshots/study-space/descriptive-options.png)
+
+*Study spaces are described with capacity and features.*
+
 ![Study space - booking details](./images/screenshots/study-space/booking-details.png)
 
+*Patrons can book a space with specific date and time slots.*
+
 ### Roles & Logins
+
 ![Login](./images/screenshots/roles-logins/login.png)
+
+*Secure login page for all users.*
+
 ![Register](./images/screenshots/roles-logins/register.png)
+
+*New patrons can create an account easily.*
+
 ![Borrowed books summary](./images/screenshots/roles-logins/borrowed-books-summary.png)
+
+*A summary view of all borrowed books for quick reference.*
+
 ![Study space bookings summary](./images/screenshots/roles-logins/study-space-summary.png)
+
+*Patrons can see all their upcoming and past space bookings.*
+
 ![Scrollable patron user dropdown](./images/screenshots/roles-logins/scrollable-user-dropdown.png)
+
+*The user menu provides quick access to profile and settings.*
+
 ![Settings - accounts](./images/screenshots/roles-logins/settings-accounts.png)
+
+*Users can manage their account details.*
+
 ![Settings - notifications](./images/screenshots/roles-logins/settings-notifications.png)
 
-Admin
+*Notification preferences can be customized per user.*
+
+### Admin Dashboard
+
 ![Admin dashboard portal - manage books](./images/screenshots/roles-logins/admin/manage-books.png)
+
+*Admins can add, edit, and remove books from the catalog.*
+
 ![Admin dashboard portal - borrow requests management](./images/screenshots/roles-logins/admin/borrow-request-mngt.png)
+
+*Admins approve or reject borrow requests from patrons.*
+
 ![Admin dashboard portal - space booking](./images/screenshots/roles-logins/admin/space-booking.png)
 
-Librarian
+*Admins oversee all study space bookings.*
+
+### Librarian Interface
+
 ![Librarian interface](./images/screenshots/roles-logins/librarian/librarian-interface.png)
+
+*Librarians have a dedicated dashboard for daily operations.*
+
 ![Librarian - borrowed books & spaces](./images/screenshots/roles-logins/librarian/borrowed-books-spaces.png)
 
-Themes
+*Librarians can monitor borrowed books and space usage at a glance.*
+
+### Themes
+
+The app supports **4 distinct themes** in both light and dark mode:
+
+**Linen**
 ![Linen light](./images/screenshots/roles-logins/themes/linen-light.png)
 ![Linen dark](./images/screenshots/roles-logins/themes/linen-dark.png)
+
+**Mist**
 ![Mist light](./images/screenshots/roles-logins/themes/mist-light.png)
 ![Mist dark](./images/screenshots/roles-logins/themes/mist-dark.png)
+
+**Sand**
 ![Sand light](./images/screenshots/roles-logins/themes/sand-light.png)
 ![Sand dark](./images/screenshots/roles-logins/themes/sand-dark.png)
+
+**Nature**
 ![Nature light](./images/screenshots/roles-logins/themes/nature-light.png)
 ![Nature dark](./images/screenshots/roles-logins/themes/nature-dark.png)
 
