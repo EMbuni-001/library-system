@@ -69,55 +69,55 @@ Do not use prisma migrate dev or prisma migrate reset against the production dat
 ## Screenshots
 
 ### Landing Page
-![Hero](./images/hero.png)
-![Pick up where you left off](./images/recent.png)
-![Trending this week](./images/trending.png)
-![New arrivals](./images/new-arrivals.png)
-![Footer](./images/footer.png)
+![Hero](./images/screenshots/hero.png)
+![Pick up where you left off](./images/screenshots/recent.png)
+![Trending this week](./images/screenshots/trending.png)
+![New arrivals](./images/screenshots/new-arrivals.png)
+![Footer](./images/screenshots/footer.png)
 
 ### Catalog
-![Catalog - genre filter](./images/genre-filter.png)
-![Catalogue - pagination](./images/pagination.png)
-![Book details](./images/book-details.png)
-![Book details - reviews](./images/book-details-reviews.png)
-![Book review - Submit for logged in user](./images/br-submit-user.png)
+![Catalog - genre filter](./images/screenshots/genre-filter.png)
+![Catalogue - pagination](./images/screenshots/pagination.png)
+![Book details](./images/screenshots/book-details.png)
+![Book details - reviews](./images/screenshots/book-details-reviews.png)
+![Book review - Submit for logged in user](./images/screenshots/br-submit-user.png)
 
 ### Reading List
-![Reading list](./images/reading-list.png)
-![Reading list - print](./images/print.png)
-![Submit borrow request](./images/submit-borrow-request.png)
-![Submit borrow request - not available](./images/borrow-request-not-available.png)
+![Reading list](./images/screenshots/reading-list.png)
+![Reading list - print](./images/screenshots/print.png)
+![Submit borrow request](./images/screenshots/submit-borrow-request.png)
+![Submit borrow request - not available](./images/screenshots/borrow-request-not-available.png)
 
 ### Study Space
-![Study space - descriptive options](./images/descriptive-options.png)
-![Study space - booking details](./images/booking-details.png)
+![Study space - descriptive options](./images/screenshots/descriptive-options.png)
+![Study space - booking details](./images/screenshots/booking-details.png)
 
 ### Roles & Logins
-![Login](./images/login.png)
-![Register](./images/register.png)
-![Borrowed books summary](./images/borrowed-books-summary.png)
-![Study space bookings summary](./images/study-space-summary.png)
-![Scrollable patron user dropdown](./images/scrollable-user-dropdown.png)
-![Settings - accounts](./images/settings-accounts.png)
-![Settings - notifications](./images/settings-notifications.png)
+![Login](./images/screenshots/login.png)
+![Register](./images/screenshots/register.png)
+![Borrowed books summary](./images/screenshots/borrowed-books-summary.png)
+![Study space bookings summary](./images/screenshots/study-space-summary.png)
+![Scrollable patron user dropdown](./images/screenshots/scrollable-user-dropdown.png)
+![Settings - accounts](./images/screenshots/settings-accounts.png)
+![Settings - notifications](./images/screenshots/settings-notifications.png)
 
 Admin
-![Admin dashboard portal - manage books](./images/manage-books.png)
-![Admin dashboard portal - borrow requests management](./images/borrow-request-mngt.png)
-![Admin dashboard portal - space booking](./images/space-booking.png)
+![Admin dashboard portal - manage books](./images/screenshots/manage-books.png)
+![Admin dashboard portal - borrow requests management](./images/screenshots/borrow-request-mngt.png)
+![Admin dashboard portal - space booking](./images/screenshots/space-booking.png)
 
 Librarian
-![Librarian interface](./images/librarian-interface.png)
-![Librarian - borrowed books & spaces](./images/borrowed-books-spaces.png)
+![Librarian interface](./images/screenshots/librarian-interface.png)
+![Librarian - borrowed books & spaces](./images/screenshots/borrowed-books-spaces.png)
 
 Themes
-![Linen light](./images/linen-light.png)
-![Linen dark](.images/linen-dark.png)
-![Mist light](./images/mist-light.png)
-![Mist dark](./images/mist-dark.png)
-![Sand light](./images/sand-light.png)
-![Sand dark](./images/sand-dark.png)
-![Nature light](./images/nature-light.png)
-![Nature dark](./images/nature-dark.png)
+![Linen light](./images/screenshots/linen-light.png)
+![Linen dark](./images/screenshots/linen-dark.png)
+![Mist light](./images/screenshots/mist-light.png)
+![Mist dark](./images/screenshots/mist-dark.png)
+![Sand light](./images/screenshots/sand-light.png)
+![Sand dark](./images/screenshots/sand-dark.png)
+![Nature light](./images/screenshots/nature-light.png)
+![Nature dark](./images/screenshots/nature-dark.png)
 
 ```
