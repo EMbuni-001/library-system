@@ -2,31 +2,59 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
+import { useAuth } from '../context/AuthContext';
 import SkeletonLoader from '../components/SkeletonLoader';
 import { BookOpenIcon, BookmarkIcon, ChevronLeftIcon, ChevronRightIcon } from '../components/Icons';
 
-export function recordRecentlyViewed(book) {
-  if (!book || !book.id) return;
+function getCurrentUserFromStorage() {
   try {
-    const existing = JSON.parse(localStorage.getItem('lms_recently_viewed') || '[]');
-    const filtered = existing.filter((item) => item.id !== book.id);
+    const raw = localStorage.getItem('lms_user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function getRecentlyViewedStorageKey(user) {
+  const activeUser = user !== undefined ? user : getCurrentUserFromStorage();
+  if (
+    activeUser &&
+    activeUser.id !== undefined &&
+    activeUser.id !== null &&
+    String(activeUser.id) !== ''
+  ) {
+    return `lms_recently_viewed_user_${String(activeUser.id)}`;
+  }
+  return 'lms_recently_viewed_guest';
+}
+
+export function recordRecentlyViewed(book, user) {
+  if (!book || !book.id) return;
+  const storageKey = getRecentlyViewedStorageKey(user);
+
+  try {
+    const raw = localStorage.getItem(storageKey);
+    const parsed = raw ? JSON.parse(raw) : [];
+    const existing = Array.isArray(parsed) ? parsed : [];
+    const filtered = existing.filter((item) => Number(item.id) !== Number(book.id));
     const updated = [
       {
         id: book.id,
         title: book.title,
         author: book.author,
         coverImage: book.coverImage || '',
-        genreName: book.genre?.name || 'General',
+        genreName: book.genre?.name || book.genreName || 'General',
       },
       ...filtered,
     ].slice(0, 6);
-    localStorage.setItem('lms_recently_viewed', JSON.stringify(updated));
+    localStorage.setItem(storageKey, JSON.stringify(updated));
   } catch {
     // Ignore storage quota errors
   }
 }
 
 export default function LandingPage() {
+  const { user } = useAuth();
   const [recentBooks, setRecentBooks] = useState([]);
   const [trendingBooks, setTrendingBooks] = useState([]);
   const [newArrivals, setNewArrivals] = useState([]);
@@ -35,15 +63,16 @@ export default function LandingPage() {
   const [pausedCarousel, setPausedCarousel] = useState(false);
 
   const carouselRef = useRef(null);
+  const recentStorageKey = getRecentlyViewedStorageKey(user);
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem('lms_recently_viewed') || '[]');
+      const saved = JSON.parse(localStorage.getItem(recentStorageKey) || '[]');
       setRecentBooks(Array.isArray(saved) ? saved : []);
     } catch {
       setRecentBooks([]);
     }
-  }, []);
+  }, [recentStorageKey]);
 
   useEffect(() => {
     let mounted = true;

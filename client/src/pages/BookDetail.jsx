@@ -15,7 +15,7 @@ export default function BookDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { isInReadingList, toggleReadingList } = useReadingList();
   const { showToast } = useToast();
 
@@ -43,7 +43,7 @@ export default function BookDetailPage() {
         }
         setBook(payload);
         try {
-          recordRecentlyViewed(payload);
+          recordRecentlyViewed(payload, user);
         } catch {
           // Ignore storage issues
         }
@@ -60,7 +60,7 @@ export default function BookDetailPage() {
     return () => {
       mounted = false;
     };
-  }, [id]);
+  }, [id, user]);
 
   const handleReviewAdded = (newReview) => {
     if (!newReview) return;
