@@ -19,7 +19,9 @@ export default function ReadingListPage() {
   const [availabilityMap, setAvailabilityMap] = useState({});
   const [loadingAvailability, setLoadingAvailability] = useState(false);
 
-  // Fetch live availability for saved books so unavailable titles are clearly flagged
+  // Confirmation dialog state: null | { type: 'clear' } | { type: 'remove', book: object }
+  const [confirmAction, setConfirmAction] = useState(null);
+
   useEffect(() => {
     let mounted = true;
     if (readingList.length === 0) {
@@ -83,12 +85,23 @@ export default function ReadingListPage() {
     return copies > 0;
   };
 
-  const handleClearList = () => {
-    clearReadingList();
-    setSelectionMode(false);
-    setSelectedIds([]);
-    setAvailabilityMap({});
-    showToast('Reading list cleared.', 'info');
+  const handleConfirmAction = () => {
+    if (!confirmAction) return;
+
+    if (confirmAction.type === 'clear') {
+      clearReadingList();
+      setSelectionMode(false);
+      setSelectedIds([]);
+      setAvailabilityMap({});
+      showToast('Reading list cleared.', 'info');
+    } else if (confirmAction.type === 'remove' && confirmAction.book) {
+      const targetBook = confirmAction.book;
+      removeFromReadingList(targetBook.id);
+      setSelectedIds((prev) => prev.filter((id) => id !== Number(targetBook.id)));
+      showToast(`Removed "${targetBook.title}" from your reading list.`, 'info');
+    }
+
+    setConfirmAction(null);
   };
 
   const handleActivateSelection = () => {
@@ -183,7 +196,7 @@ export default function ReadingListPage() {
 
             <button
               type="button"
-              onClick={handleClearList}
+              onClick={() => setConfirmAction({ type: 'clear' })}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-terracotta text-terracotta text-sm font-semibold hover:bg-terracotta/10 transition"
             >
               <TrashIcon className="w-4 h-4" />
@@ -351,7 +364,7 @@ export default function ReadingListPage() {
                   </Link>
                   <button
                     type="button"
-                    onClick={() => removeFromReadingList(book.id)}
+                    onClick={() => setConfirmAction({ type: 'remove', book })}
                     className="px-3.5 py-2 rounded-xl text-xs font-semibold text-terracotta hover:bg-terracotta/10 transition"
                   >
                     Remove
@@ -360,6 +373,73 @@ export default function ReadingListPage() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Confirmation Modal */}
+      {confirmAction && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-modal-title"
+          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+          onClick={() => setConfirmAction(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-linen dark:bg-charcoal border border-gray-200 dark:border-gray-700 p-6 shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-terracotta/15 text-terracotta flex items-center justify-center flex-shrink-0">
+                <TrashIcon className="w-5 h-5" />
+              </div>
+              <h2
+                id="confirm-modal-title"
+                className="text-lg font-bold text-charcoal dark:text-linen"
+              >
+                {confirmAction.type === 'clear'
+                  ? 'Clear Reading List?'
+                  : 'Remove Book from List?'}
+              </h2>
+            </div>
+
+            <p className="text-sm text-charcoal-muted dark:text-gray-300 leading-relaxed">
+              {confirmAction.type === 'clear' ? (
+                <>
+                  Are you sure you want to remove all{' '}
+                  <strong className="text-charcoal dark:text-linen">
+                    {readingList.length} {readingList.length === 1 ? 'book' : 'books'}
+                  </strong>{' '}
+                  from your reading list? This action cannot be undone.
+                </>
+              ) : (
+                <>
+                  Are you sure you want to remove{' '}
+                  <strong className="text-charcoal dark:text-linen">
+                    &ldquo;{confirmAction.book?.title}&rdquo;
+                  </strong>{' '}
+                  from your reading list?
+                </>
+              )}
+            </p>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmAction(null)}
+                className="px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 text-sm font-semibold text-charcoal dark:text-linen hover:bg-white dark:hover:bg-gray-800 transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmAction}
+                className="px-4 py-2 rounded-xl bg-terracotta hover:opacity-90 text-white text-sm font-semibold shadow-sm transition"
+              >
+                {confirmAction.type === 'clear' ? 'Yes, Clear List' : 'Yes, Remove'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
