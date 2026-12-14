@@ -24,9 +24,9 @@ const THEME_PRESETS = [
 ];
 
 export default function UserDropdown() {
-  const { user, logout } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
   const { readingList } = useReadingList();
-  const { darkMode, toggleDarkMode, bgPreset, setBgPreset } = useTheme();
+  const { darkMode, toggleDarkMode, bgPreset, setBgPreset, canChangeTheme } = useTheme();
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -38,6 +38,7 @@ export default function UserDropdown() {
   });
 
   const dropdownRef = useRef(null);
+  const themeControlsEnabled = Boolean(canChangeTheme || isAuthenticated || user);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -210,8 +211,9 @@ export default function UserDropdown() {
                   <button
                     key={preset.id}
                     type="button"
+                    disabled={!themeControlsEnabled}
                     onClick={() => setBgPreset(preset.id)}
-                    className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-medium transition ${
+                    className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-medium transition disabled:opacity-50 disabled:cursor-not-allowed ${
                       bgPreset === preset.id
                         ? 'border-sage ring-1 ring-sage bg-sage-tint/40 dark:bg-gray-800'
                         : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800'
@@ -232,9 +234,10 @@ export default function UserDropdown() {
               </span>
               <button
                 type="button"
+                disabled={!themeControlsEnabled}
                 onClick={toggleDarkMode}
                 aria-label="Toggle dark or light mode"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium hover:bg-linen dark:hover:bg-gray-800 transition"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium hover:bg-linen dark:hover:bg-gray-800 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {darkMode ? (
                   <>

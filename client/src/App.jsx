@@ -1,9 +1,9 @@
 
 import React from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
-import { AuthProvider } from './context/AuthContext';
 import { ReadingListProvider } from './context/ReadingListContext';
 
 import Navbar from './components/Navbar';
@@ -27,9 +27,9 @@ import AdminBookings from './pages/admin/AdminBookings';
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <ToastProvider>
-        <AuthProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <ThemeProvider>
           <ReadingListProvider>
             <div className="min-h-screen flex flex-col">
               <Navbar />
@@ -94,8 +94,8 @@ export default function App() {
               <Footer />
             </div>
           </ReadingListProvider>
-        </AuthProvider>
-      </ToastProvider>
-    </ThemeProvider>
+        </ThemeProvider>
+      </AuthProvider>
+    </ToastProvider>
   );
 }

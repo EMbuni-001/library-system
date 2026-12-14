@@ -3,21 +3,17 @@ import React, { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useReadingList } from '../context/ReadingListContext';
-import { useTheme } from '../context/ThemeContext';
 import UserDropdown from './UserDropdown';
 import {
   BookOpenIcon,
   BookmarkIcon,
   Bars3Icon,
   XMarkIcon,
-  SunIcon,
-  MoonIcon,
 } from './Icons';
 
 export default function Navbar() {
   const { isAuthenticated, user } = useAuth();
   const { readingList } = useReadingList();
-  const { darkMode, toggleDarkMode } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const normalizedRole = String(user?.role || '').toUpperCase();
@@ -99,14 +95,6 @@ export default function Navbar() {
               </>
             ) : (
               <>
-                <button
-                  type="button"
-                  onClick={toggleDarkMode}
-                  aria-label="Toggle color theme"
-                  className="p-2 rounded-lg text-linen hover:bg-white/10 transition"
-                >
-                  {darkMode ? <SunIcon className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
-                </button>
                 <Link
                   to="/login"
                   className="px-3.5 py-2 rounded-xl text-sm font-medium text-white hover:bg-white/10 transition"
