@@ -214,6 +214,23 @@ const UNREVIEWED_ISBNS = new Set([
   '978-0486277905',
 ]);
 
+function buildWeekdayDatesFromFeb2026ToNow(): Date[] {
+  const start = new Date('2026-02-02T09:00:00.000Z');
+  const end = new Date();
+  const weekdays: Date[] = [];
+
+  const cursor = new Date(start);
+  while (cursor <= end) {
+    const dayOfWeek = cursor.getUTCDay();
+    if (dayOfWeek >= 1 && dayOfWeek <= 5) {
+      weekdays.push(new Date(cursor));
+    }
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+
+  return weekdays.length > 0 ? weekdays : [end];
+}
+
 async function main(): Promise<void> {
   const librarianPasswordHash = await bcrypt.hash('Librarian@2026', 10);
   const patronPasswordHash = await bcrypt.hash('Patron@2026', 10);
@@ -302,7 +319,7 @@ async function main(): Promise<void> {
     });
   }
 
-  // 5. Seed Reviews
+  // 5. Seed Reviews with Weekday Dates from Feb 2026 to Present
   const patrons = await prisma.user.findMany({
     where: { role: Role.PATRON },
     orderBy: { id: 'asc' },
@@ -312,11 +329,15 @@ async function main(): Promise<void> {
   });
 
   if (patrons.length > 0 && seededBooks.length > 0) {
+    const weekdayDates = buildWeekdayDatesFromFeb2026ToNow();
+    let dateCursor = 0;
+
     const reviewRows: Array<{
       bookId: number;
       userId: number;
       rating: number;
       comment: string;
+      createdAt: Date;
     }> = [];
 
     seededBooks.forEach((book, bookIndex) => {
@@ -335,16 +356,20 @@ async function main(): Promise<void> {
         const rating = ratingPattern[(bookIndex + i) % ratingPattern.length];
         const comment =
           REVIEW_COMMENTS[(bookIndex + i) % REVIEW_COMMENTS.length];
+        const createdAt = weekdayDates[dateCursor % weekdayDates.length];
+        dateCursor += 1;
 
         reviewRows.push({
           bookId: book.id,
           userId: patron.id,
           rating,
           comment,
+          createdAt,
         });
       }
     });
 
+    await prisma.review.deleteMany({});
     await prisma.review.createMany({
       data: reviewRows,
       skipDuplicates: true,

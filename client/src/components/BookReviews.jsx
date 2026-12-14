@@ -6,8 +6,8 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import StarRating from './StarRating';
 
-// Weekday dates (Mon-Fri) from February 2026 through December 8, 2026
-const WEEKDAY_DATES_2026 = [
+// Fallback weekday dates (Mon-Fri) from February 2026 through December 2026
+const FALLBACK_WEEKDAY_DATES_2026 = [
   '2026-02-04T10:15:00Z',
   '2026-02-19T14:30:00Z',
   '2026-03-06T09:45:00Z',
@@ -16,19 +16,23 @@ const WEEKDAY_DATES_2026 = [
   '2026-04-29T15:05:00Z',
   '2026-05-15T13:40:00Z',
   '2026-06-03T10:50:00Z',
+  '2026-06-22T15:30:00Z',
   '2026-07-08T16:25:00Z',
+  '2026-07-29T11:10:00Z',
   '2026-08-21T09:30:00Z',
+  '2026-09-11T14:45:00Z',
   '2026-10-14T14:00:00Z',
+  '2026-11-05T10:20:00Z',
   '2026-12-08T12:20:00Z',
 ];
 
-function normalizeToWeekdayDate(rawDate, index) {
-  const parsed = rawDate
-    ? new Date(rawDate)
-    : new Date(WEEKDAY_DATES_2026[index % WEEKDAY_DATES_2026.length]);
-
+function toWeekdayDate(rawDate, index) {
+  const fallback = new Date(
+    FALLBACK_WEEKDAY_DATES_2026[index % FALLBACK_WEEKDAY_DATES_2026.length]
+  );
+  const parsed = rawDate ? new Date(rawDate) : fallback;
   const dateObj = Number.isNaN(parsed.getTime())
-    ? new Date(WEEKDAY_DATES_2026[index % WEEKDAY_DATES_2026.length])
+    ? fallback
     : new Date(parsed.getTime());
 
   const day = dateObj.getUTCDay();
@@ -54,17 +58,9 @@ export default function BookReviews({ bookId, reviews = [], onReviewAdded }) {
   const sortedReviews = useMemo(() => {
     if (!Array.isArray(reviews)) return [];
 
-    const timestamps = reviews.map((r) => (r.createdAt ? new Date(r.createdAt).getTime() : 0));
-    const allSameDate =
-      reviews.length > 1 && timestamps.every((t) => t === timestamps[0]);
-
     return reviews
       .map((rev, idx) => {
-        const sourceDate = allSameDate
-          ? WEEKDAY_DATES_2026[idx % WEEKDAY_DATES_2026.length]
-          : rev.createdAt || WEEKDAY_DATES_2026[idx % WEEKDAY_DATES_2026.length];
-
-        const dateObj = normalizeToWeekdayDate(sourceDate, idx);
+        const dateObj = toWeekdayDate(rev.createdAt, idx);
 
         return {
           ...rev,
@@ -77,7 +73,12 @@ export default function BookReviews({ bookId, reviews = [], onReviewAdded }) {
           }),
         };
       })
-      .sort((a, b) => b._sortTimestamp - a._sortTimestamp);
+      .sort((a, b) => {
+        if (b._sortTimestamp !== a._sortTimestamp) {
+          return b._sortTimestamp - a._sortTimestamp;
+        }
+        return Number(b.id || 0) - Number(a.id || 0);
+      });
   }, [reviews]);
 
   const visibleReviews = expanded ? sortedReviews : sortedReviews.slice(0, 3);

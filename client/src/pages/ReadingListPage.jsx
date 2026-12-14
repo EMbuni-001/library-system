@@ -83,6 +83,14 @@ export default function ReadingListPage() {
     return copies > 0;
   };
 
+  const handleClearList = () => {
+    clearReadingList();
+    setSelectionMode(false);
+    setSelectedIds([]);
+    setAvailabilityMap({});
+    showToast('Reading list cleared.', 'info');
+  };
+
   const handleActivateSelection = () => {
     if (readingList.length === 0) return;
 
@@ -175,7 +183,7 @@ export default function ReadingListPage() {
 
             <button
               type="button"
-              onClick={clearReadingList}
+              onClick={handleClearList}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-terracotta text-terracotta text-sm font-semibold hover:bg-terracotta/10 transition"
             >
               <TrashIcon className="w-4 h-4" />
