@@ -3,17 +3,21 @@ import React, { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useReadingList } from '../context/ReadingListContext';
+import { useTheme } from '../context/ThemeContext';
 import UserDropdown from './UserDropdown';
 import {
   BookOpenIcon,
   BookmarkIcon,
   Bars3Icon,
   XMarkIcon,
+  SunIcon,
+  MoonIcon,
 } from './Icons';
 
 export default function Navbar() {
   const { isAuthenticated, user } = useAuth();
   const { readingList } = useReadingList();
+  const { darkMode, toggleDarkMode } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const normalizedRole = String(user?.role || '').toUpperCase();
@@ -77,8 +81,18 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* Right Side: Role Badge + User Dropdown or Auth Buttons */}
+          {/* Right Side: Always-Available Light/Dark Toggle + Role Badge + User Menu/Auth */}
           <div className="hidden md:flex items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleDarkMode}
+              aria-label="Toggle dark or light mode"
+              title={darkMode ? 'Switch to Light mode' : 'Switch to Dark mode'}
+              className="p-2 rounded-lg text-linen hover:bg-white/10 transition focus:outline-none focus:ring-2 focus:ring-white/60"
+            >
+              {darkMode ? <SunIcon className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
+            </button>
+
             {showUserMenu ? (
               <>
                 <span
@@ -111,8 +125,17 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* Mobile Hamburger & User Dropdown */}
+          {/* Mobile Light/Dark Toggle + User Dropdown + Hamburger */}
           <div className="flex items-center gap-2 md:hidden">
+            <button
+              type="button"
+              onClick={toggleDarkMode}
+              aria-label="Toggle dark or light mode"
+              title={darkMode ? 'Switch to Light mode' : 'Switch to Dark mode'}
+              className="p-2 rounded-lg text-linen hover:bg-white/15 focus:outline-none focus:ring-2 focus:ring-white"
+            >
+              {darkMode ? <SunIcon className="w-5 h-5" /> : <MoonIcon className="w-5 h-5" />}
+            </button>
             {showUserMenu && <UserDropdown />}
             <button
               type="button"

@@ -38,7 +38,7 @@ export default function UserDropdown() {
   });
 
   const dropdownRef = useRef(null);
-  const themeControlsEnabled = Boolean(canChangeTheme || isAuthenticated || user);
+  const presetControlsEnabled = Boolean(canChangeTheme || isAuthenticated || user);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -211,7 +211,7 @@ export default function UserDropdown() {
                   <button
                     key={preset.id}
                     type="button"
-                    disabled={!themeControlsEnabled}
+                    disabled={!presetControlsEnabled}
                     onClick={() => setBgPreset(preset.id)}
                     className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-xs font-medium transition disabled:opacity-50 disabled:cursor-not-allowed ${
                       bgPreset === preset.id
@@ -234,10 +234,9 @@ export default function UserDropdown() {
               </span>
               <button
                 type="button"
-                disabled={!themeControlsEnabled}
                 onClick={toggleDarkMode}
                 aria-label="Toggle dark or light mode"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium hover:bg-linen dark:hover:bg-gray-800 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium hover:bg-linen dark:hover:bg-gray-800 transition"
               >
                 {darkMode ? (
                   <>
