@@ -11,6 +11,19 @@ import StarRating from '../components/StarRating';
 import SkeletonLoader from '../components/SkeletonLoader';
 import { BookOpenIcon, BookmarkIcon, ChevronLeftIcon } from '../components/Icons';
 
+function getFallbackCatalogUrl() {
+  try {
+    const raw = sessionStorage.getItem('lms_catalog_last_page');
+    const parsed = Number.parseInt(raw || '1', 10);
+    if (Number.isFinite(parsed) && parsed > 1) {
+      return `/catalog?page=${parsed}`;
+    }
+  } catch {
+    // Ignore sessionStorage errors
+  }
+  return '/catalog';
+}
+
 export default function BookDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -37,7 +50,7 @@ export default function BookDetailPage() {
     if (hasHistoryBack) {
       navigate(-1);
     } else {
-      navigate('/catalog');
+      navigate(getFallbackCatalogUrl());
     }
   };
 
@@ -160,7 +173,7 @@ export default function BookDetailPage() {
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <div>
         <a
-          href="/catalog"
+          href={getFallbackCatalogUrl()}
           onClick={handleBackNavigation}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-sage dark:text-sage-light hover:underline"
         >

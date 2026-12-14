@@ -1,5 +1,6 @@
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../api/axios';
 import SearchBar from '../components/SearchBar';
 import BookGrid from '../components/BookGrid';
@@ -8,34 +9,68 @@ import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons';
 const PAGE_SIZE = 30;
 const CATALOG_PAGE_STORAGE_KEY = 'lms_catalog_last_page';
 
-function getInitialCatalogPage() {
-  try {
-    const raw = sessionStorage.getItem(CATALOG_PAGE_STORAGE_KEY);
-    const parsed = Number.parseInt(raw || '1', 10);
-    return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
-  } catch {
-    return 1;
+function parsePositivePage(value) {
+  const parsed = Number.parseInt(value || '', 10);
+  return Number.isFinite(parsed) && parsed >= 1 ? parsed : null;
+}
+
+function getInitialCatalogPage(searchParams) {
+  const fromQuery = parsePositivePage(searchParams.get('page'));
+  if (fromQuery) {
+    return fromQuery;
   }
+
+  try {
+    const fromSession = parsePositivePage(
+      sessionStorage.getItem(CATALOG_PAGE_STORAGE_KEY)
+    );
+    if (fromSession) {
+      return fromSession;
+    }
+  } catch {
+    // Ignore sessionStorage errors
+  }
+
+  return 1;
 }
 
 export default function HomePage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isInitialMountRef = useRef(true);
+
   const [books, setBooks] = useState([]);
   const [genres, setGenres] = useState([]);
   const [selectedGenre, setSelectedGenre] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('title');
-  const [page, setPage] = useState(() => getInitialCatalogPage());
+  const [page, setPage] = useState(() => getInitialCatalogPage(searchParams));
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Keep sessionStorage and URL query in sync with active catalog page
   useEffect(() => {
     try {
       sessionStorage.setItem(CATALOG_PAGE_STORAGE_KEY, String(page));
     } catch {
       // Ignore sessionStorage errors
     }
-  }, [page]);
+
+    const currentQueryPage = parsePositivePage(searchParams.get('page'));
+    if (currentQueryPage !== page) {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.set('page', String(page));
+      setSearchParams(nextParams, { replace: true });
+    }
+  }, [page, searchParams, setSearchParams]);
+
+  // If browser back/forward changes ?page= directly, sync state
+  useEffect(() => {
+    const queryPage = parsePositivePage(searchParams.get('page'));
+    if (queryPage && queryPage !== page) {
+      setPage(queryPage);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     let mounted = true;
@@ -103,10 +138,20 @@ export default function HomePage() {
     fetchBooks();
   }, [fetchBooks]);
 
-  const handleSearch = useCallback((term) => {
-    setSearchQuery(term);
-    setPage(1);
-  }, []);
+  const handleSearch = useCallback(
+    (term) => {
+      const normalized = term || '';
+      if (isInitialMountRef.current) {
+        isInitialMountRef.current = false;
+        if (normalized === searchQuery) {
+          return;
+        }
+      }
+      setSearchQuery(normalized);
+      setPage(1);
+    },
+    [searchQuery]
+  );
 
   const handleGenreChange = (e) => {
     setSelectedGenre(e.target.value);
