@@ -6,6 +6,17 @@ import BookGrid from '../components/BookGrid';
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons';
 
 const PAGE_SIZE = 30;
+const CATALOG_PAGE_STORAGE_KEY = 'lms_catalog_last_page';
+
+function getInitialCatalogPage() {
+  try {
+    const raw = sessionStorage.getItem(CATALOG_PAGE_STORAGE_KEY);
+    const parsed = Number.parseInt(raw || '1', 10);
+    return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
+  } catch {
+    return 1;
+  }
+}
 
 export default function HomePage() {
   const [books, setBooks] = useState([]);
@@ -13,10 +24,18 @@ export default function HomePage() {
   const [selectedGenre, setSelectedGenre] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('title');
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(() => getInitialCatalogPage());
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(CATALOG_PAGE_STORAGE_KEY, String(page));
+    } catch {
+      // Ignore sessionStorage errors
+    }
+  }, [page]);
 
   useEffect(() => {
     let mounted = true;

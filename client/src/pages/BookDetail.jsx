@@ -25,6 +25,22 @@ export default function BookDetailPage() {
   const [imgError, setImgError] = useState(false);
   const [borrowing, setBorrowing] = useState(false);
 
+  const handleBackNavigation = (e) => {
+    e.preventDefault();
+    const hasHistoryBack =
+      typeof window !== 'undefined' &&
+      window.history &&
+      window.history.state &&
+      typeof window.history.state.idx === 'number' &&
+      window.history.state.idx > 0;
+
+    if (hasHistoryBack) {
+      navigate(-1);
+    } else {
+      navigate('/catalog');
+    }
+  };
+
   useEffect(() => {
     let mounted = true;
     setLoading(true);
@@ -118,13 +134,14 @@ export default function BookDetailPage() {
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center space-y-4">
         <p className="text-lg font-semibold text-terracotta">{error || 'Book not found'}</p>
-        <Link
-          to="/catalog"
+        <button
+          type="button"
+          onClick={handleBackNavigation}
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sage text-white text-sm font-semibold"
         >
           <ChevronLeftIcon className="w-4 h-4" />
-          <span>Back to Catalog</span>
-        </Link>
+          <span>Go Back</span>
+        </button>
       </div>
     );
   }
@@ -142,13 +159,14 @@ export default function BookDetailPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <div>
-        <Link
-          to="/catalog"
+        <a
+          href="/catalog"
+          onClick={handleBackNavigation}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-sage dark:text-sage-light hover:underline"
         >
           <ChevronLeftIcon className="w-4 h-4" />
-          <span>Back to Catalog</span>
-        </Link>
+          <span>Back</span>
+        </a>
       </div>
 
       {/* Main Book Card */}
